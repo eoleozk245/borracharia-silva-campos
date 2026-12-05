@@ -427,7 +427,8 @@ function lockScreen(mode='in', msg=''){
     lockScreen('in', '✓ Enviamos um e-mail de confirmação. Confirma e depois entra aqui.');
   };
   $('#go').onclick = submit; $('#sw').onclick = () => lockScreen(up ? 'in' : 'up');
-  $('#pw').onkeydown = e => e.key==='Enter' && submit();
+  $('#pw').addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+  $('#em').addEventListener('keydown', e => { if (e.key === 'Enter') $('#pw').focus(); });
 }
 
 function boot(){
