@@ -1,19 +1,18 @@
 /* Borracharia Silva Campos — Fiado Digital (PWA) */
 'use strict';
 
-/* ---------- Ícones (SVG, estilo único) ---------- */
+/* ---------- Ícones (SVG, traço único) ---------- */
 const I = {
   home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
   users:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7"/><path d="M17 4a4 4 0 010 8M22 21c0-3-2-5-4-6"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
+  minus:'<path d="M5 12h14"/>',
   wallet:'<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/>',
   box:'<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/>',
   search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/>',
-  wa:'<path d="M3 21l1.6-5A8.5 8.5 0 1112 20.5a8.4 8.4 0 01-4-1z"/><path d="M9 9c0 3 3 6 6 6l1.5-1.5-2-1-1 .8c-1-.4-2-1.400-2.400-2.400l.8-1-1-2z"/>',
   check:'<path d="M5 12l5 5 9-10"/>',
   alert:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-  trend:'<path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/>',
   edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
   lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
   wheel:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="2.4"/><path d="M12 9.6V4.4M14.3 11.2l4.9-1.6M13.4 14l3 4.1M10.6 14l-3 4.1M9.7 11.2L4.8 9.6"/>',
@@ -22,23 +21,53 @@ const I = {
   card:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/>',
   cash:'<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.8"/><path d="M6 9.5v.1M18 14.5v.1"/>',
   chev:'<path d="M15 5l-7 7 7 7"/>',
-  cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'
+  chevR:'<path d="M9 5l7 7-7 7"/>',
+  chevD:'<path d="M5 9l7 7 7-7"/>',
+  cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/>',
+  eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff:'<path d="M3 3l18 18"/><path d="M10.6 5.1A10.7 10.7 0 0112 5c6.5 0 10 7 10 7a17 17 0 01-3.2 4.2M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7a9.8 9.8 0 005.4-1.6"/><path d="M9.9 9.9a3 3 0 004.2 4.2"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  logout:'<path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/>',
+  phone:'<path d="M5 3h4l2 5-2.5 1.5a11 11 0 005 5L15 12l5 2v4a2 2 0 01-2 2A16 16 0 013 5a2 2 0 012-2z"/>'
 };
-const icon = (n, c='') => `<svg class="icon ${c}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+const WA = '<path fill-rule="evenodd" clip-rule="evenodd" d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm-3.4 5.3c-.3-.6-.5-.6-.8-.6h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.8 5.9 5.2 2.9 1.1 3.5.9 4.1.8.6-.1 2-.8 2.3-1.6.3-.8.3-1.5.2-1.6-.1-.2-.3-.2-.7-.4-.3-.2-2-1-2.3-1.1-.3-.1-.5-.2-.8.2-.2.3-.9 1.1-1.1 1.3-.2.2-.4.3-.7.1-.3-.2-1.4-.5-2.7-1.7-1-.9-1.7-2-1.9-2.3-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.3.3-.6.1-.2.1-.4 0-.6l-1.1-2.5z"/>';
+const icon = (n, c='') => n === 'wa' ? `<svg class="icon waf ${c}" viewBox="0 0 24 24" aria-hidden="true">${WA}</svg>` : `<svg class="icon ${c}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 
 /* ---------- Utilitários ---------- */
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const brl = v => (v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const brl0 = v => (v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:0,maximumFractionDigits:0});
 const pad = n => String(n).padStart(2,'0');
 const iso = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const today = () => iso(new Date());
 const addDays = (s, n) => { const d = new Date(s+'T12:00:00'); d.setDate(d.getDate()+n); return iso(d); };
 const fdate = s => s ? s.split('-').reverse().join('/') : '';
+const dm = s => fdate(s).slice(0,5);
 const diffDays = (a, b) => Math.round((new Date(a+'T12:00:00') - new Date(b+'T12:00:00')) / 864e5);
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random()*16|0; return (c==='x'?r:(r&3|8)).toString(16); }));
+const plural = (n, um, varios) => n === 1 ? um : varios;
+const ini = n => { const p = String(n || '?').trim().split(/\s+/).filter(Boolean); return ((p[0] || '?')[0] + (p.length > 1 ? p[p.length-1][0] : '')).toUpperCase(); };
 const PAY = {pix:['Pix','pix'], cartao:['Cartão','card'], dinheiro:['Dinheiro','cash']};
+const PAY_TXT = {pix:'no Pix', cartao:'no cartão', dinheiro:'em dinheiro'};
 const MONTHS = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const MONTHS_FULL = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const WEEK = ['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
+const reduceMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+const shown = x => x && x.getBoundingClientRect().width > 0 && getComputedStyle(x).visibility !== 'hidden';
+
+/* aparelho fraco, sem desfoque ou pedindo menos transparência: vidro vira cartão sólido.
+   Dá pra forçar abrindo o link com ?lite=1 (ou ?lite=0 pra voltar ao normal). */
+const LITE = (() => {
+  try { const q = new URLSearchParams(location.search).get('lite'); if (q === '1' || q === '0') localStorage.setItem('bsc_lite', q);
+        const o = localStorage.getItem('bsc_lite'); if (o === '1' || o === '0') return o === '1'; } catch(e){}
+  const blur = window.CSS?.supports?.('backdrop-filter', 'blur(1px)') || window.CSS?.supports?.('-webkit-backdrop-filter', 'blur(1px)');
+  const mem = navigator.deviceMemory, cpu = navigator.hardwareConcurrency;
+  return !blur || matchMedia('(prefers-reduced-transparency: reduce)').matches || (mem && mem <= 2) || (cpu && cpu <= 2);
+})();
+document.body.classList.toggle('lite', !!LITE);
 
 /* ---------- Dados: Supabase (nuvem) + cópia local pra funcionar offline ---------- */
 const SUPABASE_URL = 'https://dfhobwfwxkdgnhmyirmh.supabase.co';
@@ -66,7 +95,18 @@ const M = {
 };
 function cache(){ try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e){} }
 function readCache(){ try { return JSON.parse(localStorage.getItem(KEY)); } catch(e){ return null; } }
-function setStatus(k){ const t = {syncing:'Salvando…', ok:'Salvo na nuvem', off:'Sem conexão · sincroniza depois'}[k] || 'Fiado digital'; document.querySelectorAll('.syncs').forEach(el => el.textContent = t); document.querySelectorAll('#root .logo').forEach(l => l.classList.toggle('busy', k==='syncing')); }
+// linha de cima do cabeçalho: saudação, ou o estado da nuvem quando importa
+let net = 'ok', netT = null, netFailed = false;
+function setStatus(k){
+  const prev = net; net = k; clearTimeout(netT);
+  const put = t => document.querySelectorAll('.syncs').forEach(el => { el.textContent = t; el.classList.toggle('off', k === 'off'); });
+  if (k === 'loading') put('Atualizando…');
+  else if (k === 'syncing') put('Salvando…');
+  else if (k === 'off') put('Sem internet, salva depois');
+  else if (prev === 'syncing'){ put('Salvo na nuvem'); netT = setTimeout(() => put(greet()), 2600); }
+  else put(greet());
+  document.querySelectorAll('#root .logo').forEach(l => l.classList.toggle('busy', k === 'syncing' || k === 'loading'));
+}
 
 let saveTimer = null, syncing = false, again = false;
 function save(){ db.pending = true; cache(); clearTimeout(saveTimer); saveTimer = setTimeout(sync, 300); }
@@ -123,6 +163,29 @@ function waLink(s){
   return `https://wa.me/${ph}?text=${encodeURIComponent(msg)}`;
 }
 
+/* ---------- Fundo: o pneu iluminado muda de lugar em cada tela e rola até lá ---------- */
+// [x, y, tamanho, brilho]: x relativo à largura do conteúdo, y à altura da tela, tamanho relativo à largura
+const SCENE = {login:[.87,.25,1.44,1], home:[.95,.22,1.33,.95], receivable:[1.03,.6,1.44,.8], newsale:[-.08,.18,1.1,.75], clients:[1.1,.56,1.38,.8], stock:[-.1,.97,1.38,.8]};
+const sc = {x:null, rot:0, name:'home'};
+function scene(name, instant){
+  const t = $('#scene .tire'); if (!t) return;
+  sc.name = name;
+  const [fx, fy, fs, k] = SCENE[name] || SCENE.home;
+  const W = innerWidth, H = innerHeight, desk = W >= 1024;
+  const box = name === 'login' ? $('#root .login') : desk ? $('#main') : $('#app');
+  const r = box ? box.getBoundingClientRect() : {left:0, right:W};
+  const L = Math.max(0, r.left), cw = Math.max(Math.min(r.right, W) - L, 280);
+  const S = fs * Math.min(cw, desk ? 560 : 520), x = L + fx * cw, y = fy * H;
+  if (sc.x !== null && !instant && !reduceMotion()) sc.rot += (x - sc.x) / (S / 2) * 57.2958;   // anda = gira
+  sc.x = x;
+  if (instant) t.style.transition = 'none';
+  t.style.transform = `translate(${(x - 360).toFixed(1)}px,${(y - 360).toFixed(1)}px) rotate(${sc.rot.toFixed(1)}deg) scale(${(S / 480).toFixed(4)})`;
+  t.style.setProperty('--k', k);
+  if (instant){ void t.getBoundingClientRect(); t.style.transition = ''; }
+}
+let rsT = null;
+addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => scene(sc.name, true), 120); });
+
 /* ---------- Abertura: roda no centro → voa pro canto → encaixa → onda revela o sistema ---------- */
 function bez(x1, y1, x2, y2){
   const cx = 3*x1, bx = 3*(x2-x1) - cx, ax = 1 - cx - bx, cy = 3*y1, by = 3*(y2-y1) - cy, ay = 1 - cy - by;
@@ -135,10 +198,10 @@ function bez(x1, y1, x2, y2){
     return Y(t);
   };
 }
-const EASE_FLY = bez(.6, 0, .35, 1), EASE_WAVE = bez(.42, .04, .18, 1);
-const reduceMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+const EASE_FLY = bez(.6, 0, .35, 1), EASE_WAVE = bez(.42, .04, .18, 1), EASE_BACK = bez(.55, 0, .8, .2);
 let T0 = performance.now(), MIN_SPLASH = 850, introBusy = false, dataVer = 0, shownVer = -1;
-const splashMarkup = () => `<div class="sp-logo">${icon('wheel')}</div><div class="sp-name">Borracharia Silva Campos</div><div class="sp-sub">Fiado digital</div><div class="sp-bar"><i></i></div>`;
+const splashMarkup = () => `<div class="sp-tire" aria-hidden="true"><svg viewBox="0 0 150 150"><use href="#tHalo"/><use href="#tBody"/></svg></div><div class="sp-logo">${icon('wheel')}</div><div class="sp-foot"><div class="sp-name">Silva Campos</div><div class="sp-sub">Borracharia em Itapetininga</div><div class="sp-bar"><i></i></div></div>`;
+const ringShadow = (s=1) => `inset 0 0 0 ${(3/s).toFixed(2)}px #0B0B0C, 0 0 0 ${(2/s).toFixed(2)}px #E5262D, 0 ${(6/s).toFixed(1)}px ${(22/s).toFixed(1)}px ${(-4/s).toFixed(1)}px rgba(229,38,45,.55)`;
 
 function hideSplash(){
   const el = $('#splash'); if (!el || el.dataset.gone) return;
@@ -151,9 +214,10 @@ function hideSplash(){
 function fadeSplash(el){ el.classList.add('out'); setTimeout(() => { if (el.isConnected){ el.remove(); endIntro(); } }, 600); }
 function endIntro(){
   introBusy = false; document.body.classList.remove('intro');
-  if ($('#main') && shownVer !== dataVer) render(true);
+  if ($('#main') && shownVer !== dataVer) render('quiet');
+  setTimeout(alarmCheck, 700);
 }
-// depois do login: a roda do card vai pro meio da tela e fica girando enquanto carrega
+// depois do login: a roda do cartão vai pro meio da tela e fica girando enquanto carrega
 function showSplash(from){
   if ($('#splash')) return;
   const el = document.createElement('div'); el.id = 'splash'; el.className = 'again';
@@ -171,12 +235,12 @@ function showSplash(from){
   setTimeout(() => { if ($('#splash') === el) hideSplash(); }, 8000);
 }
 function intro(el){
-  const target = [...document.querySelectorAll('#root .logo')].find(x => x.getBoundingClientRect().width > 0 && getComputedStyle(x).visibility !== 'hidden');
+  const target = [...document.querySelectorAll('#root .logo')].find(shown);
   const logo = el.querySelector('.sp-logo'), wheel = logo && logo.querySelector('.icon');
   if (reduceMotion() || !target || !wheel || !logo.animate || !window.CSS?.supports?.('translate', '1px 1px')) return fadeSplash(el);
   document.body.classList.add('intro');
   // monta o sistema por baixo da cortina agora (ela ainda tapa tudo), pra roda voar sem engasgar
-  const m = $('#main'); if (m){ m.className = 'intro-in'; render(); }
+  if ($('#main')) render();
   logo.getAnimations().forEach(x => x.cancel()); logo.style.animation = 'none';
   const a = logo.getBoundingClientRect(), b = target.getBoundingClientRect();
   const dx = b.left + b.width/2 - (a.left + a.width/2), dy = b.top + b.height/2 - (a.top + a.height/2), s = b.width / a.width;
@@ -186,9 +250,10 @@ function intro(el){
   const D = Math.round(Math.min(1500, Math.max(980, R * .85)));
   const t0 = performance.now();
   scheduleReveal(cx, cy, r0, R, D, LAND);
-  // 1. o nome, a barrinha e o brilho somem
-  el.classList.remove('again'); el.classList.add('flying');
-  try { el.animate([{opacity:1}, {opacity:0}], {duration:320, easing:'ease-out', pseudoElement:'::before', fill:'forwards'}); } catch(e){}
+  // 1. o pneu grande, o nome e a barrinha saem
+  el.classList.remove('again');
+  const tire = el.querySelector('.sp-tire');
+  if (tire) tire.animate([{opacity:1, scale:'1'}, {opacity:0, scale:'1.14'}], {duration:520, easing:'cubic-bezier(.4,0,.2,1)', fill:'forwards'});
   el.querySelectorAll('.sp-name,.sp-sub,.sp-bar').forEach((n, i) => n.animate([{opacity:1, transform:'none'}, {opacity:0, transform:'translateY(12px)'}], {duration:260, delay:i*45, easing:'cubic-bezier(.4,0,1,1)', fill:'forwards'}));
   // 2. a roda vai perdendo velocidade e para em pé, do jeito que fica no canto
   let cur = 0; const mt = getComputedStyle(wheel).transform.match(/matrix\(([^)]+)\)/);
@@ -200,7 +265,7 @@ function intro(el){
   for (let i = 0; i <= 32; i++){ const u = i / 32, p = EASE_FLY(u), q = 1 - p;
     k.push({translate:`${(2*q*p*dx*.08 + p*p*dx).toFixed(2)}px ${(2*q*p*dy + p*p*dy).toFixed(2)}px`, offset:u}); }
   logo.animate(k, {duration:FLY, easing:'linear', fill:'forwards'});
-  logo.animate([{scale:'1', boxShadow:'inset 0 0 0 5px #0D0D0E, 0 0 0 3px #D9251D'}, {scale:String(s), boxShadow:`inset 0 0 0 ${(3/s).toFixed(2)}px #0D0D0E, 0 0 0 ${(2/s).toFixed(2)}px #D9251D`}],
+  logo.animate([{scale:'1', boxShadow:'inset 0 0 0 6px #0B0B0C, 0 0 0 4px #E5262D, 0 12px 40px -8px rgba(229,38,45,.6)'}, {scale:String(s), boxShadow:ringShadow(s)}],
                {duration:FLY, easing:'cubic-bezier(.55,0,.25,1)', fill:'forwards'});
   // 4. encaixou: a onda sai dela
   setTimeout(() => { try { land(el, target, {cx, cy, r0, R, D, at:t0 + LAND}); } catch(e){ console.warn('onda', e); el.remove(); endIntro(); } }, LAND);
@@ -210,7 +275,7 @@ function land(el, target, w){
   el.classList.add('waving');
   [...el.children].forEach(n => n.remove());
   target.animate([{transform:'scale(1)'}, {transform:'scale(.86)', offset:.3}, {transform:'scale(1.06)', offset:.65}, {transform:'scale(1)'}], {duration:440, easing:'ease-out'});
-  if (navigator.userActivation?.hasBeenActive) buzz();
+  buzz();
   const f = now => {
     const u = Math.min(Math.max((now - w.at) / w.D, 0), 1);
     el.style.setProperty('--r', (w.r0 + (w.R - w.r0) * EASE_WAVE(u)).toFixed(1) + 'px');
@@ -220,9 +285,7 @@ function land(el, target, w){
 }
 // cada bloco aparece no instante em que a onda passa por ele (tempos contados a partir de agora)
 function scheduleReveal(cx, cy, r0, R, D, offset){
-  const m = $('#main');
-  const box = m ? $('#main .view') : $('#root .login .glass'), units = [];
-  if (box) [...box.children].forEach(ch => ch.matches('.stagger,.list,.grid2,.chips') ? units.push(...ch.children) : units.push(ch));
+  const units = $('#main') ? viewUnits() : [...document.querySelectorAll('#root .lg-brand > :not(.logo), #root .lg-copy > *, #root .lg-card > *')];
   units.push(...document.querySelectorAll('#root .brand > :not(.logo), header.top .hbtns > *, nav.bottom .bar > button, nav.bottom .side-search, nav.bottom .side-foot > button, #collapse'));
   const arrive = d => { const p = Math.min(Math.max((d - r0) / (R - r0), 0), 1); let lo = 0, hi = 1;
     for (let i = 0; i < 24; i++){ const mid = (lo + hi) / 2; EASE_WAVE(mid) < p ? lo = mid : hi = mid; } return Math.round(hi * D); };
@@ -237,242 +300,414 @@ function scheduleReveal(cx, cy, r0, R, D, offset){
   });
 }
 
+/* ---------- Alerta de atraso: a roda sai do canto, vem pro meio e a tela fica vermelha ---------- */
+let AL = null;
+function alarmCheck(){
+  if (AL || introBusy || !$('#main') || document.hidden || $('#splash') || document.querySelector('.sheet,.pal')) return;
+  if (!dataVer && !netFailed) return;   // espera os dados da nuvem (ou a falta de internet)
+  const late = unpaid().filter(s => status(s) === 'late'); if (!late.length) return;
+  let seen = {}; try { seen = JSON.parse(localStorage.getItem('bsc_alarm') || '{}') || {}; } catch(e){}
+  const ids = late.map(s => s.id), known = new Set(seen.ids || []);
+  if (seen.day === today() && ids.every(id => known.has(id))) return;   // já avisou hoje desses
+  try { localStorage.setItem('bsc_alarm', JSON.stringify({day:today(), ids})); } catch(e){}
+  alarm(late);
+}
+function waveTo(el, from, to, dur, ease, done){
+  const t0 = performance.now(); let stop = false;
+  const f = now => { if (stop) return; const u = Math.min((now - t0) / dur, 1);
+    el.style.setProperty('--r', (from + (to - from) * ease(u)).toFixed(1) + 'px'); if (u < 1) requestAnimationFrame(f); else if (done) done(); };
+  requestAnimationFrame(f);
+  return {cancel(){ stop = true; }};
+}
+function arc(sx, sy, tx, ty, bendX, bendY){
+  const k = [];
+  for (let i = 0; i <= 28; i++){ const u = i / 28, p = EASE_FLY(u), q = 1 - p;
+    const x = q*q*sx + 2*q*p*(sx + (tx - sx)*bendX) + p*p*tx, y = q*q*sy + 2*q*p*(sy + (ty - sy)*bendY) + p*p*ty;
+    k.push({translate:`${x.toFixed(1)}px ${y.toFixed(1)}px`, offset:u}); }
+  return k;
+}
+function alarm(late){
+  const groups = {}; late.forEach(s => (groups[s.clientId] = groups[s.clientId] || []).push(s));
+  const nClients = Object.keys(groups).length, total = sum(late), first = late[0];
+  const c = clientOf(first.clientId) || {name:'Cliente'}, days = -diffDays(first.due, today());
+  const body = nClients === 1
+    ? `<p class="al-who">${esc(c.name)}</p><p class="al-what">${days} ${plural(days,'dia','dias')} de atraso, <b class="num">${brl(total)}</b> em aberto</p>`
+    : `<p class="al-who">${nClients} clientes em atraso</p><p class="al-what"><b class="num">${brl(total)}</b> esperando pagamento</p>`;
+  const main = nClients === 1 ? `<button class="btn white block" data-act="alwa" data-id="${first.id}">${icon('wa')}Cobrar no WhatsApp</button>`
+                              : `<button class="btn white block" data-act="allate">${icon('wallet')}Ver quem está atrasado</button>`;
+  const el = document.createElement('div'); el.id = 'alarm';
+  el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'al-t'); el.setAttribute('aria-describedby', 'al-d');
+  el.innerHTML = `<div class="al-in"><div class="al-spot"></div><h2 class="al-title" id="al-t">Pagamento<br>em atraso</h2><div id="al-d">${body}</div>
+    <div class="al-btns">${main}<button class="btn block later" data-act="aloff">Ver depois</button></div><div class="al-time" aria-hidden="true"><i></i></div></div>`;
+  document.body.append(el);
+  const parts = [...el.querySelectorAll('.al-title,#al-d,.al-btns,.al-time')];
+  const sp = el.querySelector('.al-spot').getBoundingClientRect(), tx = sp.left + sp.width/2, ty = sp.top + sp.height/2;
+  const R = Math.max(Math.hypot(tx, ty), Math.hypot(innerWidth - tx, ty), Math.hypot(tx, innerHeight - ty), Math.hypot(innerWidth - tx, innerHeight - ty)) + 100;
+  el.style.setProperty('--x', tx + 'px'); el.style.setProperty('--y', ty + 'px');
+  const src = [...document.querySelectorAll('#root .logo')].find(shown);
+  AL = {el, parts, tx, ty, R, src, fly:null, wave:null, timer:null, closing:false};
+  pushOverlay();
+  const calm = reduceMotion() || !el.animate || !src || !window.CSS?.supports?.('translate', '1px 1px');
+  if (calm){ el.classList.add('flat'); const sp = el.querySelector('.al-spot'); sp.classList.add('badge'); sp.innerHTML = icon('wheel'); el.animate?.([{opacity:0}, {opacity:1}], {duration:250}); alarmReady(9000); return; }
+  parts.forEach(p => p.style.opacity = 0);
+  const fly = document.createElement('div'); fly.className = 'al-fly'; fly.innerHTML = icon('wheel'); document.body.append(fly); AL.fly = fly;
+  const a = src.getBoundingClientRect(), sx = a.left + a.width/2, sy = a.top + a.height/2, s0 = a.width / 104;
+  src.style.visibility = 'hidden';
+  const FLY = 720;
+  fly.animate(arc(sx, sy, tx, ty, .92, .08), {duration:FLY, easing:'linear', fill:'forwards'});
+  fly.animate([{scale:String(s0), boxShadow:ringShadow(s0)}, {scale:'1', boxShadow:'inset 0 0 0 6px #0B0B0C, 0 0 0 4px #E5262D, 0 14px 40px -8px rgba(229,38,45,.6)'}], {duration:FLY, easing:'cubic-bezier(.5,0,.2,1)'});
+  fly.querySelector('.icon').animate([{transform:'rotate(0deg)'}, {transform:'rotate(720deg)'}], {duration:FLY + 320, easing:'cubic-bezier(.3,.1,.2,1)'});
+  setTimeout(() => {
+    if (!AL || AL.closing) return;
+    // bateu no meio: treme, vibra e a onda vermelha sai dela
+    fly.animate([{transform:'scale(1)'}, {transform:'scale(.86)', offset:.3}, {transform:'scale(1.1)', offset:.66}, {transform:'scale(1)'}], {duration:460, easing:'ease-out'});
+    if (navigator.userActivation?.hasBeenActive){ try { navigator.vibrate?.([80, 60, 80]); } catch(e){} }
+    el.style.setProperty('--r', '52px'); el.classList.add('wave');
+    setTimeout(() => fly.classList.add('white'), 120);
+    AL.wave = waveTo(el, 52, R, 900, EASE_WAVE);
+    setTimeout(() => { if (AL && !AL.closing) alarmReady(7000); }, 420);
+  }, FLY);
+}
+function alarmReady(ms){
+  if (!reduceMotion()) AL.parts.forEach((p, i) => p.animate([{opacity:0, transform:'translateY(16px)'}, {opacity:1, transform:'none'}], {duration:500, delay:i*80, easing:'cubic-bezier(.22,1,.36,1)', fill:'forwards'}));
+  AL.el.querySelector('.al-time i')?.animate([{transform:'scaleX(1)'}, {transform:'scaleX(0)'}], {duration:ms, easing:'linear', fill:'forwards'});
+  AL.timer = setTimeout(() => closeAlarm(), ms + 300);
+  setTimeout(() => AL?.el.querySelector('.al-btns .btn')?.focus({preventScroll:true}), 200);
+}
+function closeAlarm(after, fromBack){
+  const st = AL; if (!st || st.closing) return; st.closing = true; clearTimeout(st.timer);
+  const done = () => {
+    st.el.remove(); st.fly?.remove();
+    if (st.src){ st.src.style.visibility = ''; st.src.animate?.([{transform:'scale(1)'}, {transform:'scale(.86)', offset:.3}, {transform:'scale(1.06)', offset:.65}, {transform:'scale(1)'}], {duration:440, easing:'ease-out'}); }
+    AL = null;
+  };
+  if (after) after();   // a troca de tela acontece por baixo do vermelho
+  if (!fromBack) popOverlay();
+  if (!st.fly){ const an = st.el.animate?.([{opacity:1}, {opacity:0}], {duration:220, fill:'forwards'}); an ? an.onfinish = done : done(); return; }
+  st.parts.forEach(p => p.animate([{opacity:0}], {duration:180, fill:'forwards'}));
+  st.wave?.cancel();
+  st.el.style.pointerEvents = 'none';
+  const r0 = parseFloat(st.el.style.getPropertyValue('--r')) || st.R;
+  setTimeout(() => st.fly.classList.remove('white'), 160);
+  waveTo(st.el, r0, -100, 620, EASE_BACK, () => {
+    const a = st.src.getBoundingClientRect(), sx = a.left + a.width/2, sy = a.top + a.height/2, s1 = a.width / 104;
+    st.fly.getAnimations().forEach(x => x.cancel());
+    st.fly.animate(arc(st.tx, st.ty, sx, sy, .1, .9), {duration:620, easing:'linear', fill:'forwards'});
+    st.fly.animate([{scale:'1', boxShadow:'inset 0 0 0 6px #0B0B0C, 0 0 0 4px #E5262D, 0 14px 40px -8px rgba(229,38,45,.6)'}, {scale:String(s1), boxShadow:ringShadow(s1)}], {duration:620, easing:'cubic-bezier(.5,0,.2,1)', fill:'forwards'});
+    st.fly.querySelector('.icon').animate([{transform:'rotate(0deg)'}, {transform:'rotate(-540deg)'}], {duration:620, easing:'cubic-bezier(.3,.1,.2,1)'});
+    setTimeout(done, 620);
+  });
+}
+
 /* ---------- Estado de UI ---------- */
 let tab = 'home';
 let filter = 'all';
+let cfilter = 'all';
 let cat = 'Todos';
 let draft = {clientId:'', items:[], due:addDays(today(),30), paidNow:false, payMethod:''};
+const lastVals = {};
 
 /* ---------- Telas ---------- */
-const pageHead = (t, sub) => `<div class="hello page"><div class="hi">${t}</div><div class="sum">${sub}</div></div>`;
+const pageHead = (t, sub, right='') => `<div class="phead"><div class="grow"><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${right}</div>`;
+const newBtn = act => `<button class="btn primary pill sm" data-act="${act}">${icon('plus')}Novo</button>`;
 const step = (n, t) => `<h2 class="stp"><i>${n}</i>${t}</h2>`;
+const counter = (cls, v, k) => `<span class="${cls} num" data-count="${v}" data-ck="${k}">${brl(k in lastVals ? lastVals[k] : 0)}</span>`;
+const kfmt = v => v >= 1000 ? `${(v/1000).toFixed(v >= 10000 ? 0 : 1).replace('.', ',')} mil` : `R$ ${Math.round(v)}`;
+const relDay = d => { const n = diffDays(d, today()); return n === 0 ? 'hoje' : n === 1 ? 'amanhã' : `em ${n} dias`; };
 const views = {home, clients, newsale, receivable, stock};
+
+function splitBar(L, T, F){
+  const tot = L + T + F;
+  if (!tot) return '<div class="split-bar empty" aria-hidden="true"></div>';
+  return `<div class="split-bar" role="img" aria-label="Atrasado ${brl(L)}, vence hoje ${brl(T)}, próximos ${brl(F)}">${[[L,'var(--red-hi)'],[T,'var(--amber)'],[F,'var(--text)']]
+    .filter(x => x[0] > 0).map(([v,c]) => `<i style="flex:${(v/tot).toFixed(4)};background:${c}"></i>`).join('')}</div>`;
+}
+const leg = (l, v, c) => `<div><span class="k"><i style="background:${c}"></i>${l}</span><b class="num">${brl(v)}</b></div>`;
 
 function home(){
   const open = unpaid();
-  const late = open.filter(s => status(s)==='late'), tod = open.filter(s => status(s)==='today');
-  const mk = monthKey(today());
-  const rec = sum(db.sales.filter(s => s.paid && s.paidAt && monthKey(s.paidAt)===mk));
-  const goal = db.settings.goal || 1, pct = Math.min(rec/goal,1), C = 2*Math.PI*44;
+  const late = open.filter(s => status(s)==='late'), tod = open.filter(s => status(s)==='today'), fut = open.filter(s => status(s)==='future');
+  const L = sum(late), T = sum(tod), F = sum(fut);
+  const now = new Date(), mk = monthKey(today());
+  const paidM = db.sales.filter(s => s.paid && s.paidAt && monthKey(s.paidAt)===mk), rec = sum(paidM);
+  const goal = db.settings.goal || 1, pct = Math.min(rec/goal, 1), RC = 2*Math.PI*22;
   const lowStock = db.products.filter(p => p.stock !== null && p.stock <= p.min);
 
-  // gráfico: recebido nos últimos 6 meses
-  const now = new Date(), ms = [];
+  // meta do mês (anel)
+  const ring = `<svg class="ring" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="22" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="6"/>
+    <circle class="p" cx="26" cy="26" r="22" fill="none" stroke="#E5262D" stroke-width="6" stroke-linecap="round" transform="rotate(-90 26 26)" stroke-dasharray="${RC.toFixed(2)}" stroke-dashoffset="${('ring' in lastVals ? lastVals.ring : RC).toFixed(2)}" data-offset="${(RC*(1-pct)).toFixed(2)}"/></svg>`;
+
+  // cobrar hoje: atrasados + os que vencem hoje
+  const due = [...late, ...tod];
+  const cob = due.length
+    ? `<h2>Cobrar hoje <span class="count num">${due.length}</span></h2><div class="list">${due.slice(0,4).map(s => saleCard(s)).join('')}</div>
+       ${due.length > 4 ? `<button class="btn ghost block more" data-tab="receivable">Ver todos os ${due.length}</button>` : ''}`
+    : open.length ? `<h2>Cobrar hoje</h2><div class="glass note"><span class="isq green">${icon('check')}</span><span class="grow"><b>Ninguém pra cobrar hoje</b><span class="sub">O próximo vence ${relDay(fut[0].due)}</span></span></div>` : '';
+
+  // próximos 7 dias
+  const wk = []; for (let k=0;k<7;k++){ const d = addDays(today(), k), dt = new Date(d+'T12:00:00'); wk.push({d, n:dt.getDate(), wd:dt.getDay(), w:['D','S','T','Q','Q','S','S'][dt.getDay()], v:sum(open.filter(s => s.due===d))}); }
+  const wmax = Math.max(...wk.map(x => x.v), 1);
+  const wlabel = wk.filter(x => x.v).map(x => `${x.d===today() ? 'hoje' : WEEK[x.wd]+' '+x.n}: ${brl(x.v)}`).join('; ') || 'nada vencendo';
+  const week = wk.map((x,i) => `<div class="day ${i===0?'now':''}"><span class="amt num">${x.v ? kfmt(x.v) : ''}</span><span class="col"><i style="height:${x.v ? Math.max(x.v/wmax*100, 12) : 0}%;animation-delay:calc(var(--wd,0ms) + ${i*60}ms)"></i></span><span class="w">${x.w}</span><span class="n num">${x.n}</span></div>`).join('');
+
+  // recebido nos últimos 6 meses
+  const ms = [];
   for (let k=5;k>=0;k--){ const d = new Date(now.getFullYear(), now.getMonth()-k, 1); ms.push({key:`${d.getFullYear()}-${pad(d.getMonth()+1)}`, label:MONTHS[d.getMonth()], v:0}); }
   db.sales.filter(s => s.paid && s.paidAt).forEach(s => { const m = ms.find(x => x.key===monthKey(s.paidAt)); if (m) m.v += s.total; });
   const max = Math.max(...ms.map(m => m.v), 1);
-  const bars = ms.map((m,i) => { const h = Math.max(m.v/max*110, m.v?4:0), x = 14+i*52;
-    return `<g><rect class="bar" style="animation-delay:calc(var(--wd,0ms) + ${i*70}ms)" x="${x}" y="${130-h}" width="36" height="${h}" rx="9" fill="url(#g)"/>
-      <text x="${x+18}" y="${124-h}" text-anchor="middle" fill="#F5F5F7" font-size="10" font-weight="700">${m.v?Math.round(m.v):''}</text>
-      <text x="${x+18}" y="148" text-anchor="middle" fill="#A8A8B3" font-size="11">${m.label}</text></g>`; }).join('');
+  const bars = ms.map((m,i) => { const h = Math.max(m.v/max*104, m.v ? 6 : 0), x = 14+i*52, cur = i === 5;
+    return `<rect class="bar" style="animation-delay:calc(var(--wd,0ms) + ${i*70}ms)" x="${x}" y="${128-h}" width="36" height="${h}" rx="10" fill="url(#cg)"${cur ? '' : ' fill-opacity=".5"'}/>
+      ${m.v ? `<text class="tv" x="${x+18}" y="${120-h}" text-anchor="middle">${m.v >= 1000 ? kfmt(m.v) : Math.round(m.v)}</text>` : ''}
+      <text class="tm${cur ? ' now' : ''}" x="${x+18}" y="150" text-anchor="middle">${m.label}</text>`; }).join('');
 
   // mais vendidos
   const tally = {};
   db.sales.forEach(s => s.items.forEach(i => tally[i.name] = (tally[i.name]||0) + i.qty));
   const top = Object.entries(tally).sort((a,b) => b[1]-a[1]).slice(0,5), tmax = top[0]?.[1] || 1;
 
-  const row = s => saleCard(s, false);
-  const days30 = []; let cum30 = 0;
-  for (let k=29;k>=0;k--){ const d = addDays(today(), -k); cum30 += sum(db.sales.filter(x => x.paid && x.paidAt===d)); days30.push(cum30); }
-  const sp = days30.map((v,i) => [i/29*200, 44 - v/(cum30||1)*38]);
-  const spLine = sp.map((q,i) => (i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' ');
-  const spark = !cum30 ? '' : `<svg class="spark" viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="${spLine} L200 48 L0 48Z"/><path class="ln" pathLength="1" d="${spLine}"/></svg>`;
-  const hr = new Date().getHours(), hello = hr<12 ? 'Bom dia' : hr<18 ? 'Boa tarde' : 'Boa noite';
-  const future = open.filter(s => status(s)==='future');
-  const say = !open.length ? 'Nenhum fiado em aberto. Tudo em dia.' :
-    [late.length ? `${late.length} atrasado${late.length>1?'s':''}` : '', tod.length ? `${tod.length} pra hoje` : ''].filter(Boolean).join(' e ') || `${open.length} em aberto, nenhum vencendo hoje`;
-  // rosca: situação do que está em aberto
-  const parts = [['Atrasado', sum(late), '#FF5A4F'], ['Hoje', sum(tod), '#FFB020'], ['Próximos', sum(future), '#F2F0EB']].filter(x => x[1] > 0);
-  const R = 42, CC = 2*Math.PI*R, tot = parts.reduce((t,x) => t+x[1], 0) || 1; let cum = 0;
-  const segs = parts.map(([n,v,c]) => { const len = v/tot*CC, o = -cum; cum += len;
-    return `<circle cx="60" cy="60" r="${R}" fill="none" stroke="${c}" stroke-width="16" stroke-dasharray="${Math.max(len-2,0)} ${CC}" stroke-dashoffset="${o}" transform="rotate(-90 60 60)"/>`; }).join('');
-  // próximos 7 dias
-  const wk = []; for (let k=0;k<7;k++){ const d = addDays(today(), k), dt = new Date(d+'T12:00:00'); wk.push({d, n:dt.getDate(), w:['D','S','T','Q','Q','S','S'][dt.getDay()], v:sum(open.filter(s => s.due===d))}); }
-  const wmax = Math.max(...wk.map(x => x.v), 1);
-  const week = wk.map((x,i) => `<div class="day ${i===0?'now':''}"><div class="amt num">${x.v ? Math.round(x.v) : ''}</div><div class="col"><i style="height:${x.v ? Math.max(x.v/wmax*100,8) : 3}%;animation-delay:calc(var(--wd,0ms) + ${i*60}ms)"></i></div><div class="w">${x.w}</div><div class="n num">${x.n}</div></div>`).join('');
   return `<div class="view">
-  <div class="hello"><div class="hi">${hello}!</div><div class="sum">${say}</div></div>
-  <div class="grid2 wide stagger">
-    <div class="glass card stat hero">${spark}<div class="label">${icon('wallet')}Total a receber</div><div class="value num" data-count="${sum(open)}" data-money>${brl(0)}</div></div>
-    <div class="glass card stat red ${late.length?'late':''}"><div class="label">${icon('alert')}Atrasado (${late.length})</div><div class="value num" data-count="${sum(late)}" data-money>${brl(0)}</div></div>
-    <div class="glass card stat"><div class="label">${icon('clock')}Paga hoje (${tod.length})</div><div class="value num" data-count="${sum(tod)}" data-money>${brl(0)}</div></div>
-    <div class="glass card stat"><div class="label">${icon('check')}Recebido no mês</div><div class="value num" data-count="${rec}" data-money>${brl(0)}</div></div>
+  <section class="glass hero" aria-label="Para receber">
+    <div class="hrow"><span class="stat-l">Para receber</span><span class="pillc">${open.length ? `${open.length} ${plural(open.length,'fiado em aberto','fiados em aberto')}` : 'Nada em aberto'}</span></div>
+    ${counter('big', sum(open), 'open')}
+    ${splitBar(L, T, F)}
+    <div class="legend3">${leg('Atrasado', L, 'var(--red-hi)')}${leg('Vence hoje', T, 'var(--amber)')}${leg('Próximos', F, 'var(--text)')}</div>
+  </section>
+  <div class="duo">
+    <div class="glass mini"><span class="lbl">Recebido em ${MONTHS_FULL[now.getMonth()]}</span>${counter('val', rec, 'rec')}<span class="lbl faint">${paidM.length} ${plural(paidM.length,'pagamento','pagamentos')}</span></div>
+    <button class="glass mini meta" data-act="goal" aria-label="Meta do mês: ${Math.round(pct*100)}% de ${brl0(goal)}. Toque pra mudar">${ring}<span class="grow"><span class="lbl">Meta do mês</span><span class="val num">${Math.round(pct*100)}%</span><span class="lbl faint">de ${brl0(goal)}</span></span></button>
   </div>
 
-  ${!db.sales.length ? `<div class="glass card empty" style="margin-top:16px">${icon('wheel')}<p>Ainda não tem nenhum serviço lançado.<br>Toque no botão vermelho lá embaixo pra começar.</p></div>` : ''}
+  ${!db.sales.length ? `<h2>Primeiro fiado</h2><div class="glass note"><span class="isq red">${icon('plus')}</span><span class="grow"><b>Nenhum serviço lançado ainda</b><span class="sub">Toque no botão vermelho com + pra lançar o primeiro.</span></span></div>` : ''}
+  ${cob}
 
-  ${late.length ? `<h2>Atrasados</h2><div class="list stagger">${late.slice(0,3).map(row).join('')}</div>` : ''}
-  ${tod.length ? `<h2>Pagam hoje</h2><div class="list stagger">${tod.map(row).join('')}</div>` : ''}
+  ${open.length ? `<h2>Próximos 7 dias</h2><div class="glass weekc"><div class="week" role="img" aria-label="Vencimentos dos próximos 7 dias: ${wlabel}">${week}</div></div>` : ''}
 
-  ${open.length ? `<div class="grid2 split" style="margin-top:20px">
-    <div class="glass card donut-card"><div class="sub" style="margin-bottom:8px">Situação dos fiados</div>
-      <div class="donut-wrap"><svg viewBox="0 0 120 120" class="donut" role="img" aria-label="Fiados em aberto por situação"><circle cx="60" cy="60" r="${R}" fill="none" stroke="#1E1E21" stroke-width="16"/>${segs}</svg>
-      <div class="dc"><b class="num">${open.length}</b><span>em aberto</span></div></div>
-      <div class="legend">${parts.map(([n,v,c]) => `<div><i style="background:${c}"></i><span>${n}</span><b class="num">${brl(v)}</b></div>`).join('')}</div></div>
-    <div class="glass card monitor"><div class="sub" style="margin-bottom:6px">Vencimentos nos próximos 7 dias</div><div class="week" role="img" aria-label="Valores a vencer em cada um dos próximos 7 dias">${week}</div></div>
+  ${db.sales.length ? `<div class="split">
+    <h2 class="a1">Recebido por mês</h2>
+    <div class="glass chart a2" role="img" aria-label="Valor recebido em cada um dos últimos 6 meses">
+      <svg viewBox="0 0 330 156"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF5A52"/><stop offset="1" stop-color="#A3111A"/></linearGradient></defs>${bars}</svg>
+    </div>
+    <h2 class="b1">Mais vendidos</h2>
+    <div class="glass tops b2">${top.map(([n,q],i) => `<div class="hbar"><div class="t"><span>${esc(n)}</span><b class="num">${q}</b></div><div class="track"><div class="fill" style="width:${q/tmax*100}%;animation-delay:calc(var(--wd,0ms) + ${i*90}ms)"></div></div></div>`).join('')}</div>
   </div>` : ''}
 
-  <h2>Recebimentos por mês</h2>
-  <div class="glass card chart" role="img" aria-label="Gráfico de barras com o valor recebido nos últimos 6 meses">
-    <svg viewBox="0 0 330 156"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF4D45"/><stop offset="1" stop-color="#7a0300"/></linearGradient></defs>${bars}</svg>
-  </div>
-
-  <h2>Meta do mês</h2>
-  <div class="glass card ring">
-    <svg width="110" height="110" viewBox="0 0 110 110" role="img" aria-label="${Math.round(pct*100)}% da meta">
-      <circle cx="55" cy="55" r="44" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="10"/>
-      <circle class="p" cx="55" cy="55" r="44" fill="none" stroke="#E10600" stroke-width="10" stroke-linecap="round" transform="rotate(-90 55 55)" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-offset="${C*(1-pct)}" style="filter:drop-shadow(0 0 6px #E10600)"/>
-      <text x="55" y="61" text-anchor="middle" fill="#fff" font-size="20" font-weight="800">${Math.round(pct*100)}%</text>
-    </svg>
-    <div class="grow"><div class="sub">Recebido de ${brl(goal)}</div><button class="btn sm ghost" data-act="goal" style="margin-top:8px">${icon('edit')}Mudar meta</button></div>
-  </div>
-
-  <h2>Mais vendidos</h2>
-  <div class="glass card">${top.length ? top.map(([n,q],i) => `<div class="hbar"><div class="t"><span>${esc(n)}</span><b class="num">${q}</b></div><div class="track"><div class="fill" style="width:${q/tmax*100}%;animation-delay:calc(var(--wd,0ms) + ${i*90}ms)"></div></div></div>`).join('') : '<div class="sub">Os mais vendidos aparecem aqui depois dos primeiros serviços.</div>'}</div>
-
-  ${lowStock.length ? `<h2>Estoque baixo</h2><div class="glass card">${lowStock.map(p => `<div class="row" style="padding:8px 0">${icon('alert')}<span class="grow">${esc(p.name)}</span><span class="badge low">${p.stock} un.</span></div>`).join('')}</div>` : ''}
+  ${lowStock.length ? `<h2>Estoque</h2><button class="glass note amber" data-tab="stock"><span class="isq amber">${icon('alert')}</span><span class="grow"><b>${lowStock.length} ${plural(lowStock.length,'produto acabando','produtos acabando')}</b><span class="sub one">${esc(lowStock.map(p => p.name).join(', '))}</span></span>${icon('chevR')}</button>` : ''}
   </div>`;
 }
 
-function saleCard(s, withClient=true){
-  const c = clientOf(s.clientId) || {name:'(cliente removido)'}, st = status(s), d = diffDays(s.due, today());
-  const badge = st==='paid' ? `<span class="badge ok">${icon('check')}Pago</span>` :
-    st==='late' ? `<span class="badge late">${icon('alert')}${-d} ${-d===1?'dia':'dias'} de atraso</span>` :
-    st==='today' ? `<span class="badge today">${icon('clock')}Paga hoje</span>` : `<span class="badge">${icon('clock')}em ${d} dias</span>`;
-  const pm = s.paid && s.payMethod && PAY[s.payMethod] ? `<span class="badge ok">${icon(PAY[s.payMethod][1])}${PAY[s.payMethod][0]}</span>` : '';
-  return `<div class="glass ${st==='future'?'':'is-'+st}"><div class="row sale">
-    <div class="avatar">${esc(c.name[0]||'?')}</div>
-    <div class="grow"><div class="title">${esc(c.name)}</div><div class="sub">${esc(s.items.map(i=>`${i.qty}x ${i.name}`).join(', '))}</div>
-    <div class="sub">${s.paid ? 'Pago em '+fdate(s.paidAt||s.due) : 'Vence '+fdate(s.due)}</div>${s.paid ? '' : `<div class="prog" aria-hidden="true"><i style="width:${Math.round(Math.min(Math.max(diffDays(today(), s.date) / Math.max(diffDays(s.due, s.date),1), .04), 1)*100)}%"></i></div>`}</div>
-    <div class="right"><div class="title num">${brl(s.total)}</div>${pm || badge}</div></div>
-    ${s.paid ? '' : `<div class="actions"><button class="btn wa sm" data-act="wa" data-id="${s.id}">${icon('wa')}Cobrar</button><button class="btn primary sm" data-act="pay" data-id="${s.id}">${icon('check')}Marcar pago</button></div>`}
-  </div>`;
+// cartão de cobrança. Na janela do cliente (inSheet) o título vira os itens, porque o nome já está em cima.
+function saleCard(s, inSheet){
+  const c = clientOf(s.clientId) || {name:'Cliente removido'}, st = status(s), d = diffDays(s.due, today());
+  const items = s.items.map(i => `${i.qty}x ${i.name}`).join(', ');
+  const [ic, txt] = st==='paid' ? ['check', `Pago em ${dm(s.paidAt || s.due)}${s.payMethod && PAY_TXT[s.payMethod] ? ' ' + PAY_TXT[s.payMethod] : ''}`]
+    : st==='late' ? ['alert', `${-d} ${plural(-d,'dia','dias')} de atraso`]
+    : st==='today' ? ['clock', 'Vence hoje'] : ['clock', d === 1 ? 'Vence amanhã' : `Vence em ${d} dias`];
+  const head = inSheet
+    ? `<span class="avatar">${icon(st==='paid' ? 'check' : 'wheel')}</span><span class="grow"><span class="title one">${esc(items)}</span><span class="sub">Feito em ${dm(s.date)}</span></span>`
+    : `<span class="avatar">${esc(ini(c.name))}</span><span class="grow"><span class="title one">${esc(c.name)}</span><span class="sub one">${esc(items)}</span></span>`;
+  const elapsed = Math.min(Math.max(diffDays(today(), s.date) / Math.max(diffDays(s.due, s.date), 1), .04), 1);
+  return `<article class="glass cob is-${st}">
+    <div class="cob-top">${head}<span class="val num">${brl(s.total)}</span></div>
+    <div class="cob-st">${icon(ic)}<span>${txt}</span><span class="when">Combinado ${dm(s.due)}</span></div>
+    ${st==='paid' ? '' : `<div class="prog" aria-hidden="true"><i style="width:${Math.round(elapsed*100)}%"></i></div>
+    <div class="acts"><button class="btn wa" data-act="wa" data-id="${s.id}">${icon('wa')}Cobrar</button><button class="btn primary" data-act="pay" data-id="${s.id}">${icon('check')}Recebi</button></div>`}
+  </article>`;
 }
 
 function receivable(){
-  const open = unpaid();
-  const f = {all:()=>true, late:s=>status(s)==='late', today:s=>status(s)==='today', future:s=>status(s)==='future'}[filter];
-  const list = open.filter(f);
-  const chip = (k,l,n) => `<button class="chip ${filter===k?'on':''}" data-act="filter" data-k="${k}">${l} (${n})</button>`;
-  const L = sum(open.filter(s=>status(s)==='late')), T = sum(open.filter(s=>status(s)==='today')), F = sum(open.filter(s=>status(s)==='future')), all = (L+T+F) || 1;
-  return `<div class="view">${pageHead('A receber', open.length ? `${open.length} fiado${open.length>1?'s':''} em aberto` : 'Nada em aberto')}
-    <div class="glass card monitor tot"><div class="sub">Total em aberto</div><div class="big num">${brl(sum(open))}</div>
-      <div class="split-bar" role="img" aria-label="Atrasado ${brl(L)}, hoje ${brl(T)}, próximos ${brl(F)}"><i style="flex:${L/all};background:#FF5A4F"></i><i style="flex:${T/all};background:#FFB020"></i><i style="flex:${F/all};background:#F2F0EB"></i></div>
-      <div class="legend row3"><div><i style="background:#FF5A4F"></i><span>Atrasado</span><b class="num">${brl(L)}</b></div><div><i style="background:#FFB020"></i><span>Hoje</span><b class="num">${brl(T)}</b></div><div><i style="background:#F2F0EB"></i><span>Próximos</span><b class="num">${brl(F)}</b></div></div></div>
-    <div class="chips" style="margin-top:14px">${chip('all','Todos',open.length)}${chip('late','Atrasados',open.filter(s=>status(s)==='late').length)}${chip('today','Hoje',open.filter(s=>status(s)==='today').length)}${chip('future','Próximos',open.filter(s=>status(s)==='future').length)}</div>
-    <div class="list stagger">${list.length ? list.map(s => saleCard(s)).join('') : `<div class="glass card empty">${icon('check')}<p>Nada por aqui. Tudo em dia!</p></div>`}</div></div>`;
+  const open = unpaid(), g = {late:[], today:[], future:[]};
+  open.forEach(s => g[status(s)].push(s));
+  const L = sum(g.late), T = sum(g.today), F = sum(g.future);
+  const chip = (k, l, n) => `<button class="chip ${filter===k?'on':''}" data-act="filter" data-k="${k}" aria-pressed="${filter===k}">${l}<span class="n num">${n}</span></button>`;
+  const groups = [['late','Atrasados','var(--red-hi)'], ['today','Vence hoje','var(--amber)'], ['future','Próximos','var(--text)']]
+    .filter(([k]) => (filter==='all' || filter===k) && g[k].length)
+    .map(([k,l,c]) => `<h2><i class="gdot" style="background:${c}"></i>${l}</h2><div class="list">${g[k].map(s => saleCard(s)).join('')}</div>`).join('');
+  return `<div class="view">${pageHead('A receber', open.length ? `${open.length} ${plural(open.length,'fiado em aberto','fiados em aberto')}` : 'Nada em aberto')}
+    <section class="glass tot" aria-label="Total em aberto"><span class="stat-l">Total em aberto</span>${counter('big', sum(open), 'open')}${splitBar(L, T, F)}</section>
+    <div class="chips" style="margin-top:18px">${chip('all','Todos',open.length)}${chip('late','Atrasados',g.late.length)}${chip('today','Hoje',g.today.length)}${chip('future','Próximos',g.future.length)}</div>
+    ${groups || `<div class="glass empty">${icon('check')}<p>${open.length ? 'Nada nesse filtro.' : 'Ninguém devendo. Tudo em dia!'}</p></div>`}</div>`;
 }
 
 function clients(){
-  const owed = sum(unpaid()), n = new Set(unpaid().map(x => x.clientId)).size;
-  return `<div class="view">${pageHead('Clientes', db.clients.length ? `${db.clients.length} cadastrado${db.clients.length>1?'s':''}${owed ? ` · ${n} devendo, ${brl(owed)} em fiado` : ' · todo mundo em dia'}` : 'Cadastre o primeiro cliente pra começar')}<div class="search">${icon('search')}<input class="input" id="q" placeholder="Buscar nome, placa ou carro" aria-label="Buscar cliente" autocomplete="off"></div>
-    <button class="btn primary block" data-act="newclient" style="margin:12px 0">${icon('plus')}Novo cliente</button>
-    <div class="list stagger" id="clist">${clientRows('')}</div></div>`;
+  const owing = new Set(unpaid().map(s => s.clientId)), n = db.clients.length, nd = db.clients.filter(c => owing.has(c.id)).length, owed = sum(unpaid());
+  const chip = (k, l, x) => `<button class="chip ${cfilter===k?'on':''}" data-act="cfilter" data-k="${k}" aria-pressed="${cfilter===k}">${l}<span class="n num">${x}</span></button>`;
+  return `<div class="view">${pageHead('Clientes', n ? `${n} ${plural(n,'cadastrado','cadastrados')}${nd ? `, ${nd} devendo` : ', todo mundo em dia'}` : 'Cadastre o primeiro cliente', newBtn('newclient'))}
+    <div class="search">${icon('search')}<input class="input" id="q" placeholder="Buscar nome, placa ou carro" aria-label="Buscar cliente" autocomplete="off"></div>
+    <div class="chips">${chip('all','Todos',n)}${chip('owe','Devendo',nd)}${chip('ok','Em dia',n-nd)}</div>
+    ${nd ? `<button class="glass sumc" data-tab="receivable"><span class="isq red">${icon('wallet')}</span><span class="grow"><span class="lbl">Em fiado com ${nd} ${plural(nd,'cliente','clientes')}</span><span class="val num">${brl(owed)}</span></span>${icon('chevR')}</button>` : ''}
+    <div class="list" id="clist">${clientRows('')}</div></div>`;
 }
 function clientRows(q){
-  q = q.toLowerCase();
-  const list = db.clients.filter(c => !q || [c.name,c.plate,c.vehicle,c.neighborhood].join(' ').toLowerCase().includes(q))
+  q = (q || '').toLowerCase().trim();
+  const owing = new Set(unpaid().map(s => s.clientId));
+  const list = db.clients.filter(c => (cfilter==='all' || (cfilter==='owe') === owing.has(c.id)) && (!q || [c.name,c.plate,c.vehicle,c.neighborhood,c.phone].join(' ').toLowerCase().includes(q)))
     .sort((a,b) => a.name.localeCompare(b.name));
-  if (!list.length) return `<div class="glass card empty">${icon('users')}<p>${db.clients.length ? 'Ninguém encontrado.' : 'Nenhum cliente ainda. Cadastre o primeiro!'}</p></div>`;
-  return list.map(c => { const debt = debtOf(c.id);
-    return `<div class="glass"><button class="row" data-act="client" data-id="${c.id}">
-      <div class="avatar">${esc(c.name[0])}</div><div class="grow"><div class="title">${esc(c.name)}</div>
-      <div class="sub">${esc([c.vehicle,c.plate].filter(Boolean).join(' · ')||'Sem veículo')}${c.neighborhood ? ' · '+esc(c.neighborhood) : ''}</div></div>
-      ${debt ? `<div class="owe"><div class="debt num">${brl(debt)}</div><div class="sub">${db.sales.filter(x => x.clientId===c.id && !x.paid).length} em aberto</div></div>` : '<span class="badge ok">em dia</span>'}</button></div>`; }).join('');
+  if (!list.length) return `<div class="glass empty">${icon('users')}<p>${!db.clients.length ? 'Nenhum cliente ainda. Toque em Novo pra cadastrar o primeiro.' : q ? 'Ninguém com esse nome, placa ou carro.' : 'Ninguém nesse filtro.'}</p></div>`;
+  return list.map(c => { const debt = debtOf(c.id), n = db.sales.filter(x => x.clientId===c.id && !x.paid).length;
+    const sub = [c.vehicle, c.plate && `placa ${c.plate}`, c.neighborhood].filter(Boolean).join(', ') || 'Sem veículo cadastrado';
+    return `<button class="glass crow" data-act="client" data-id="${c.id}"><span class="avatar">${esc(ini(c.name))}</span>
+      <span class="grow"><span class="title one">${esc(c.name)}</span><span class="sub one">${esc(sub)}</span></span>
+      ${debt ? `<span class="owe"><span class="val num">${brl(debt)}</span><span class="lbl faint">${n} ${plural(n,'fiado','fiados')}</span></span>` : '<span class="okp">Em dia</span>'}</button>`; }).join('');
 }
 
+function pickHTML(){
+  const c = clientOf(draft.clientId);
+  return c ? `<span class="avatar">${esc(ini(c.name))}</span><span class="grow"><span class="title one">${esc(c.name)}</span><span class="sub one">${esc([c.vehicle, c.plate && 'placa ' + c.plate].filter(Boolean).join(', ') || 'Toque pra trocar o cliente')}</span></span>`
+           : `<span class="avatar">${icon('users')}</span><span class="grow"><span class="title">Escolha o cliente</span><span class="sub">Toque pra ver a lista</span></span>`;
+}
+function dueParts(d){
+  const dt = new Date(d+'T12:00:00'), n = diffDays(d, today());
+  return [`${dt.getDate()} de ${MONTHS_FULL[dt.getMonth()]}`, `${WEEK[dt.getDay()]}, ${n === 0 ? 'hoje' : n === 1 ? 'amanhã' : n > 1 ? `daqui a ${n} dias` : `${-n} ${plural(-n,'dia','dias')} atrás`}`];
+}
 function newsale(){
   const total = draft.items.reduce((t,i) => t + i.qty*i.price, 0);
   const cats = ['Todos', ...new Set(db.products.map(p => p.category))];
-  return `<div class="view">${pageHead('Novo serviço', 'Cliente, itens e quando vai ser pago')}
-    ${step(1,'Cliente')}<div class="glass card">
-      <div class="field"><label for="ns-client">Cliente</label>
-        <select class="input" id="ns-client"><option value="">Escolha o cliente</option>${db.clients.map(c => `<option value="${c.id}" ${draft.clientId===c.id?'selected':''}>${esc(c.name)}${c.plate?' · '+esc(c.plate):''}</option>`).join('')}</select></div>
-      <button class="btn sm ghost" data-act="newclient">${icon('plus')}Cadastrar cliente novo</button>
-    </div>
+  const [dd, ds] = dueParts(draft.due);
+  return `<div class="view">
+    <div class="phead"><button class="cbtn" data-act="back" aria-label="Voltar">${icon('chev')}</button><h1 class="grow">Novo serviço</h1></div>
+    ${step(1,'Cliente')}
+    <label class="pick"><span id="pickIn" style="display:contents">${pickHTML()}</span>${icon('chevD')}
+      <select id="ns-client" aria-label="Cliente"><option value="">Escolha o cliente</option>${[...db.clients].sort((a,b) => a.name.localeCompare(b.name)).map(c => `<option value="${c.id}" ${draft.clientId===c.id?'selected':''}>${esc(c.name)}${c.plate?', '+esc(c.plate):''}</option>`).join('')}</select></label>
+    <button class="addcli" data-act="newclient">${icon('plus')}Cadastrar cliente novo</button>
     ${step(2,'Produtos e serviços')}
     <div class="chips">${cats.map(c => `<button class="chip ${cat===c?'on':''}" data-act="cat" data-k="${esc(c)}">${esc(c)}</button>`).join('')}</div>
     <div class="search">${icon('search')}<input class="input" id="pq" placeholder="Buscar produto" aria-label="Buscar produto" autocomplete="off"></div>
-    <div class="glass" id="plist" style="margin-top:10px">${productRows('')}</div>
+    <div class="glass plist" id="plist">${productRows('')}</div>
     ${step(3,'Itens do serviço')}
-    <div class="glass card" id="cart">${cartHTML(total)}</div>
-    ${step(4,'Pagamento')}<div class="glass card">
+    <div class="glass cart" id="cart">${cartHTML(total)}</div>
+    ${step(4,'Pagamento')}
+    <div class="glass paycard">
       <label class="switch"><input type="checkbox" id="ns-paid" data-act="paidnow" ${draft.paidNow?'checked':''}><span class="tr"></span>Já foi pago na hora</label>
-      <div class="reveal ${draft.paidNow?'open':''}" id="payBox"><div>
-        <div class="sub" style="margin-top:4px">Como o cliente pagou?</div>
-        <div class="pay">${Object.entries(PAY).map(([k,[l,ic]]) => `<button data-act="setpay" data-k="${k}" class="${draft.payMethod===k?'on':''}">${icon(ic)}${l}</button>`).join('')}</div>
+      <div class="reveal ${draft.paidNow?'open':''}" id="payBox"><div><div class="hr"></div>
+        <span class="lbl">Como o cliente pagou?</span>
+        <div class="pay">${Object.entries(PAY).map(([k,[l,ic]]) => `<button data-act="setpay" data-k="${k}" class="${draft.payMethod===k?'on':''}" aria-pressed="${draft.payMethod===k}">${icon(ic)}${l}</button>`).join('')}</div>
       </div></div>
-      <div class="reveal ${draft.paidNow?'':'open'}" id="dueBox"><div>
-        <div class="sub" style="margin:10px 0 6px">Dia combinado do pagamento</div>
-        <label class="datebox">${icon('cal')}<span class="big num" id="dueTxt">${dueLabel(draft.due)}</span><input type="date" id="ns-due" value="${draft.due}" aria-label="Dia combinado do pagamento"></label>
-        <div class="hint">Toque na data para alterar o dia do pagamento</div>
-        <div class="quick">${[7,15,30,60].map(n => `<button class="chip" data-act="dueplus" data-n="${n}">+${n} dias</button>`).join('')}</div>
+      <div class="reveal ${draft.paidNow?'':'open'}" id="dueBox"><div><div class="hr"></div>
+        <span class="lbl">Dia combinado do pagamento</span>
+        <label class="datebox">${icon('cal')}<span class="grow"><span class="dd" id="dueTxt">${dd}</span><span class="ds" id="dueSub">${ds}</span></span>${icon('edit','ed')}<input type="date" id="ns-due" value="${draft.due}" aria-label="Dia combinado do pagamento"></label>
+        <p class="hint">Toque na data para mudar o dia do pagamento</p>
+        <div class="quick">${[7,15,30,60].map(n => `<button class="chip ${addDays(today(), n)===draft.due?'on':''}" data-act="dueplus" data-n="${n}">+${n} dias</button>`).join('')}</div>
       </div></div>
     </div>
-    <div class="savebar"><div><div class="sub">Total do serviço</div><div class="big num" id="sbTotal">${brl(total)}</div></div><button class="btn primary" data-act="savesale">${icon('check')}Salvar</button></div></div>`;
+    <div class="savebar edge"><div class="grow"><span class="lbl">Total do serviço</span><span class="val num" id="sbTotal">${brl(total)}</span></div><button class="btn primary" data-act="savesale">${icon('check')}Salvar serviço</button></div></div>`;
 }
-function dueLabel(d){ const n = diffDays(d, today()); return `${fdate(d).slice(0,5)} · ${n<=0?'hoje':n===1?'amanhã':'em '+n+' dias'}`; }
 function productRows(q){
-  q = q.toLowerCase();
+  q = (q || '').toLowerCase().trim();
   const list = db.products.filter(p => (cat==='Todos'||p.category===cat) && (!q || p.name.toLowerCase().includes(q)));
+  if (!list.length) return `<div class="empty">${db.products.length ? 'Nenhum produto com esse nome.' : 'Nenhum produto ainda. Cadastre na aba Estoque.'}</div>`;
   const more = list.length - 8;
-  return list.length ? list.slice(0,8).map(p => `<button class="row" data-act="add" data-id="${p.id}" style="border-bottom:1px solid var(--border)"><div class="grow"><div class="title">${esc(p.name)}</div><div class="sub">${esc(p.category)}${p.stock!==null?` · ${p.stock} em estoque`:''}</div></div><b class="num">${brl(p.price)}</b>${icon('plus')}</button>`).join('') + (more>0 ? `<div class="sub" style="padding:12px 16px">+${more} produtos. Use a busca ou a categoria.</div>` : '') : '<div class="empty">Nenhum produto. Cadastre na aba Estoque.</div>';
+  return list.slice(0,8).map(p => `<button class="prow" data-act="add" data-id="${p.id}" aria-label="Adicionar ${esc(p.name)}, ${brl(p.price)}"><span class="grow"><span class="title one">${esc(p.name)}</span><span class="lbl faint">${esc(p.category)}${p.stock!==null ? `, ${p.stock} em estoque` : ''}</span></span><b class="num">${brl(p.price)}</b><span class="plus">${icon('plus')}</span></button>`).join('')
+    + (more > 0 ? `<span class="sub more">Mais ${more} ${plural(more,'produto','produtos')}. Use a busca ou escolha a categoria.</span>` : '');
 }
 function cartHTML(total){
-  if (!draft.items.length) return '<div class="sub">Toque num produto acima pra adicionar.</div>';
+  if (!draft.items.length) return `<div class="cart-empty">${icon('box')}<span>Toque num produto acima pra adicionar.</span></div>`;
   return draft.items.map((i,idx) => `<div class="item" data-row="${idx}"><div class="name">${esc(i.name)}</div>
-    <input class="input num" type="number" inputmode="decimal" min="0" step="0.01" value="${i.price}" data-act="price" data-i="${idx}" aria-label="Preço de ${esc(i.name)}">
-    <div class="ctl"><div class="stepper"><button data-act="dec" data-i="${idx}" aria-label="Diminuir">−</button><b class="num">${i.qty}</b><button data-act="inc" data-i="${idx}" aria-label="Aumentar">+</button></div>
-    <button class="trash" data-act="del" data-i="${idx}" aria-label="Remover ${esc(i.name)}">${icon('trash')}</button></div></div>`).join('') +
-    `<div class="total"><span>Total</span><span class="num">${brl(total)}</span></div>`;
+    <div class="irow"><label class="money"><span>R$</span><input class="input num" type="number" inputmode="decimal" min="0" step="0.01" value="${i.price}" data-act="price" data-i="${idx}" aria-label="Preço de ${esc(i.name)}"></label>
+    <div class="stepper"><button data-act="dec" data-i="${idx}" aria-label="Diminuir quantidade">${icon('minus')}</button><b class="num" aria-label="Quantidade">${i.qty}</b><button data-act="inc" data-i="${idx}" aria-label="Aumentar quantidade">${icon('plus')}</button></div>
+    <button class="trash" data-act="del" data-i="${idx}" aria-label="Remover ${esc(i.name)}">${icon('trash')}</button></div></div>`).join('')
+    + `<div class="total"><span>Total</span><span class="val num">${brl(total)}</span></div>`;
 }
 
 function stock(){
   const cats = ['Todos', ...new Set(db.products.map(p => p.category))];
   const list = db.products.filter(p => cat==='Todos' || p.category===cat);
-  const lowN = db.products.filter(p => p.stock !== null && p.stock <= p.min).length;
-  return `<div class="view">${pageHead('Estoque', `${db.products.length} produtos${lowN ? ` · ${lowN} com estoque baixo` : ''}`)}
-    <button class="btn primary block" data-act="newprod" style="margin-bottom:12px">${icon('plus')}Novo produto</button>
+  const low = db.products.filter(p => p.stock !== null && p.stock <= p.min);
+  return `<div class="view">${pageHead('Estoque', `${db.products.length} ${plural(db.products.length,'produto','produtos')}${low.length ? `, ${low.length} acabando` : ''}`, newBtn('newprod'))}
+    ${low.length ? `<div class="glass note amber" style="margin-bottom:16px"><span class="isq amber">${icon('alert')}</span><span class="grow"><b>${low.length} ${plural(low.length,'produto acabando','produtos acabando')}</b><span class="sub one">${esc(low.map(p => p.name).join(', '))}</span></span></div>` : ''}
     <div class="chips">${cats.map(c => `<button class="chip ${cat===c?'on':''}" data-act="cat" data-k="${esc(c)}">${esc(c)}</button>`).join('')}</div>
-    <div class="list stagger">${list.map(p => `<div class="glass"><button class="row" data-act="editprod" data-id="${p.id}"><div class="grow"><div class="title">${esc(p.name)}</div><div class="sub">${esc(p.category)}</div></div>
-      ${p.stock!==null ? `<span class="badge ${p.stock<=p.min?'low':'ok'} num">${p.stock} un.</span>` : ''}<b class="price num">${brl(p.price)}</b></button></div>`).join('')}</div></div>`;
+    <div class="pgrid">${list.length ? list.map(pcard).join('') : `<div class="glass empty" style="grid-column:1/-1">${icon('box')}<p>Nenhum produto aqui ainda.</p></div>`}</div></div>`;
+}
+function pcard(p){
+  const has = p.stock !== null, low = has && p.stock <= p.min, out = has && p.stock <= 0;
+  const w = has ? Math.min(p.stock / Math.max(p.min * 4, 10), 1) * 100 : 0;
+  const q = !has ? (p.category === 'Serviços' ? 'Serviço' : 'Sem controle de estoque') : out ? 'Acabou' : `${low ? 'Só ' : ''}${p.stock} ${plural(p.stock,'unidade','unidades')}`;
+  return `<button class="glass pcard${low ? ' low' : ''}${out ? ' out' : ''}" data-act="editprod" data-id="${p.id}"><span class="lbl faint">${esc(p.category)}</span><span class="nm">${esc(p.name)}</span><span class="val num">${brl(p.price)}</span>${has ? `<span class="meter"><i style="width:${p.stock > 0 ? Math.max(w, 6) : 0}%"></i></span>` : ''}<span class="q">${q}</span></button>`;
 }
 
 /* ---------- Render, nav e animações ---------- */
-function render(quiet){
+// quiet: sem animação (dados chegaram) · soft: só a lista entra (filtro) · silent: monta sem contar os números
+function render(mode){
   const m = $('#main'); if (!m) return;
   const late = unpaid().filter(s => status(s)==='late').length;
   m.innerHTML = views[tab](); shownVer = dataVer;
-  document.querySelectorAll('nav.bottom [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab===tab));
+  document.querySelectorAll('nav.bottom [data-tab]').forEach(b => { const on = b.dataset.tab === tab; b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
   const dot = $('#dot'); if (dot){ dot.hidden = !late; dot.textContent = late; }
-  if (quiet && m.getAnimations) m.getAnimations({subtree:true}).forEach(a => { try { a.finish(); } catch(e){} });
+  if (mode === 'quiet' && m.getAnimations) m.getAnimations({subtree:true}).forEach(a => { try { a.finish(); } catch(e){} });
+  if (mode === 'soft' && !reduceMotion()) m.querySelectorAll('.list>*,.pgrid>*').forEach((u,i) => u.animate?.([{opacity:0, transform:'translateY(10px)'}, {opacity:1, transform:'none'}], {duration:320, delay:Math.min(i, 8)*30, easing:'cubic-bezier(.22,1,.36,1)', fill:'backwards'}));
   requestAnimationFrame(() => {
-    m.querySelectorAll('[data-count]').forEach(el => quiet ? el.textContent = brl(+el.dataset.count) : countUp(el, +el.dataset.count));
-    m.querySelectorAll('circle.p').forEach(c => { if (quiet) c.style.transition = 'none'; c.style.strokeDashoffset = c.dataset.offset; });
+    m.querySelectorAll('[data-count]').forEach(el => {
+      const to = +el.dataset.count, k = el.dataset.ck;
+      if (mode === 'silent'){ el.textContent = brl(to); return; }
+      const from = k in lastVals ? lastVals[k] : 0; lastVals[k] = to;
+      mode === 'quiet' || mode === 'soft' ? el.textContent = brl(to) : countUp(el, from, to);
+    });
+    m.querySelectorAll('circle.p').forEach(c => { if (mode === 'quiet' || mode === 'silent') c.style.transition = 'none'; c.style.strokeDashoffset = c.dataset.offset; if (mode !== 'silent') lastVals.ring = +c.dataset.offset; });
   });
 }
-function countUp(el, to){
-  if (reduceMotion() || !to){ el.textContent = brl(to); return; }
+function countUp(el, from, to){
+  if (reduceMotion() || from === to){ el.textContent = brl(to); return; }
   const t0 = performance.now() + +(el.closest('[data-wd]')?.dataset.wd || 0);
-  (function f(t){ const p = Math.min(Math.max((t - t0) / 900, 0), 1), e = 1 - Math.pow(1 - p, 3); el.textContent = brl(to*e); if (p < 1) requestAnimationFrame(f); })(performance.now());
+  (function f(t){ const p = Math.min(Math.max((t - t0) / 900, 0), 1), e = 1 - Math.pow(1 - p, 3); el.textContent = brl(from + (to - from)*e); if (p < 1) requestAnimationFrame(f); })(performance.now());
+}
+// cada bloco da tela é animado sozinho (nunca o pai inteiro), pro vidro continuar desfocando o fundo durante a animação
+const EXPAND = '.list,.duo,.pgrid,.split';
+function viewUnits(){ const v = $('#main .view'), out = []; if (v) [...v.children].forEach(ch => ch.matches(EXPAND) ? out.push(...ch.children) : out.push(ch)); return out; }
+const onScreen = u => { const r = u.getBoundingClientRect(); return r.width > 0 && r.top < innerHeight + 20 && r.bottom > -20; };
+function enter(dir){
+  if (reduceMotion()) return; let i = 0;
+  viewUnits().forEach(u => { if (!onScreen(u)) return;
+    u.animate([{opacity:0, transform:`translateX(${dir*26}px)`}, {opacity:1, transform:'none'}], {duration:460, delay:Math.min(i++, 10)*32, easing:'cubic-bezier(.22,1,.36,1)', fill:'backwards'}); });
+}
+function leave(dir){
+  viewUnits().forEach(u => { if (onScreen(u)) u.animate([{opacity:1, transform:'none'}, {opacity:0, transform:`translateX(${-dir*18}px)`}], {duration:150, easing:'cubic-bezier(.4,0,1,1)', fill:'forwards'}); });
 }
 const ORDER = ['home','clients','newsale','receivable','stock'];
-function go(t){
-  const m = $('#main'), reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const left = ORDER.indexOf(t) < ORDER.indexOf(tab);
-  const swap = () => { tab = t; cat = 'Todos'; m.className = left ? 'dir-l' : ''; render(); scrollTo({top:0}); spinLogo(); };
-  if (!m || reduce || t === tab) return swap();
-  m.className = 'out' + (left ? ' dir-l' : '');
-  setTimeout(swap, 150);
+let navDepth = 0, swapT = null;
+function go(t, how='push'){
+  const m = $('#main'); if (!m) return;
+  if (t === tab && !swapT){ popOverlay(); render('soft'); scrollTo({top:0, behavior:reduceMotion() ? 'auto' : 'smooth'}); return; }
+  const dir = ORDER.indexOf(t) < ORDER.indexOf(tab) ? -1 : 1;
+  try {
+    if (overlayEntry){ clearTimeout(popT); popT = null; overlayEntry = false; if (how !== 'none'){ history.replaceState({tab:t}, ''); if (how === 'push') navDepth++; } }
+    else if (how === 'push'){ history.pushState({tab:t}, ''); navDepth++; }
+    else if (how === 'replace') history.replaceState({tab:t}, '');
+  } catch(e){}
+  const swap = () => { swapT = null; tab = t; cat = 'Todos'; document.body.dataset.view = t; render(); scrollTo({top:0}); spinLogo(); scene(t); enter(dir); };
+  clearTimeout(swapT);
+  if (reduceMotion()) return swap();
+  leave(dir); swapT = setTimeout(swap, 150);
 }
+// botão voltar do Android/navegador: fecha a janela ou o alerta aberto; sem nada aberto, volta pra aba anterior
+let overlayEntry = false, popT = null, ignorePop = 0;
+function pushOverlay(){
+  if (popT){ clearTimeout(popT); popT = null; }
+  if (overlayEntry) return;
+  try { history.pushState({tab, overlay:1}, ''); overlayEntry = true; } catch(e){}
+}
+function popOverlay(){
+  if (!overlayEntry) return; clearTimeout(popT);
+  popT = setTimeout(() => { popT = null; if (!overlayEntry) return; overlayEntry = false; ignorePop++; history.back(); }, 0);
+}
+addEventListener('popstate', e => {
+  if (ignorePop){ ignorePop--; return; }
+  if (!$('#main')) return;
+  if (overlayEntry || AL || document.querySelector('.sheet:not(.bye),.pal:not(.bye)')){
+    overlayEntry = false; clearTimeout(popT); popT = null;
+    if (AL) closeAlarm(null, true); else closeSheet(true);
+    return;
+  }
+  const t = e.state && e.state.tab; if (!t) return;
+  navDepth = Math.max(0, navDepth - 1);
+  go(t, 'none');
+});
 function spinLogo(){ document.querySelectorAll('#root .logo').forEach(l => { l.classList.remove('spin'); void l.offsetWidth; l.classList.add('spin'); }); }
 
-function toast(m){ const t = document.createElement('div'); t.className='toast'; t.setAttribute('role','status'); t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 2800); }
-function buzz(){ try{ navigator.vibrate?.(30); }catch(e){} }
+function toast(m){ document.querySelectorAll('.toast').forEach(x => x.remove()); const t = document.createElement('div'); t.className='toast'; t.setAttribute('role','status'); t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 2800); }
+function buzz(){ try { if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; navigator.vibrate?.(30); } catch(e){} }
 function confetti(){
-  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  if (reduceMotion()) return;
   for (let i=0;i<36;i++){ const c = document.createElement('i'); c.className='confetti';
-    c.style.left = Math.random()*100+'vw'; c.style.background = i%2 ? '#E10600' : '#fff';
+    c.style.left = Math.random()*100+'vw'; c.style.background = i%2 ? '#E5262D' : '#F7F5F2';
     c.style.animationDelay = Math.random()*.3+'s'; document.body.append(c); setTimeout(() => c.remove(), 2200); }
 }
 
@@ -481,42 +716,46 @@ function sheet(html){
   hardClose();
   const bg = document.createElement('div'); bg.className='sheet-bg'; bg.dataset.act='close';
   const sh = document.createElement('div'); sh.className='sheet'; sh.setAttribute('role','dialog'); sh.setAttribute('aria-modal','true');
-  sh.innerHTML = `<div class="grab"></div>${html}<button class="btn block ghost" data-act="close" style="margin-top:8px">Fechar</button>`;
+  sh.innerHTML = `<div class="grab" aria-hidden="true"></div><button class="cbtn x" data-act="close" aria-label="Fechar">${icon('x')}</button>${html}<button class="btn block ghost" data-act="close" style="margin-top:8px">Fechar</button>`;
   document.body.append(bg, sh);
+  const h = sh.querySelector('.sh-t'); if (h){ h.id = 'sh-t'; sh.setAttribute('aria-labelledby', 'sh-t'); }
+  pushOverlay();
 }
-function closeSheet(){
+function closeSheet(fromBack){
+  if (!fromBack) popOverlay();
   const els = document.querySelectorAll('.sheet:not(.bye),.sheet-bg:not(.bye),.pal:not(.bye)'); if (!els.length) return;
   els.forEach(e => { e.classList.add('bye'); e.removeAttribute('data-act'); setTimeout(() => e.remove(), 230); });
 }
 function hardClose(){ document.querySelectorAll('.sheet,.sheet-bg,.pal').forEach(e => e.remove()); }
 
 function clientForm(c={}){
-  sheet(`<h2 style="margin-top:0">${c.id?'Editar':'Novo'} cliente</h2>
-  ${[['name','Nome','text'],['phone','WhatsApp (com DDD)','tel'],['neighborhood','Bairro ou vizinho de onde','text'],['vehicle','Carro ou moto','text'],['plate','Placa','text']]
-    .map(([k,l,t]) => `<div class="field"><label for="f-${k}">${l}</label><input class="input" id="f-${k}" type="${t}" value="${esc(c[k]||'')}" ${k==='plate'?'style="text-transform:uppercase"':''} autocomplete="off"></div>`).join('')}
-  <button class="btn primary block" data-act="saveclient" data-id="${c.id||''}">${icon('check')}Salvar</button>`);
+  sheet(`<h2 class="sh-t">${c.id?'Editar cliente':'Novo cliente'}</h2>
+  ${[['name','Nome','text','words'],['phone','WhatsApp com DDD','tel','off'],['neighborhood','Bairro ou ponto de referência','text','words'],['vehicle','Carro ou moto','text','words'],['plate','Placa','text','characters']]
+    .map(([k,l,t,cap]) => `<div class="field"><label for="f-${k}">${l}</label><input class="input" id="f-${k}" type="${t}" value="${esc(c[k]||'')}" autocapitalize="${cap}" ${k==='plate'?'style="text-transform:uppercase"':''}${k==='phone'?' inputmode="tel" placeholder="(15) 99999-0000"':''} autocomplete="off"></div>`).join('')}
+  <button class="btn primary block" data-act="saveclient" data-id="${c.id||''}">${icon('check')}Salvar cliente</button>`);
 }
 function productForm(p={}){
-  sheet(`<h2 style="margin-top:0">${p.id?'Editar':'Novo'} produto</h2>
-  <div class="field"><label for="p-name">Nome</label><input class="input" id="p-name" value="${esc(p.name||'')}"></div>
-  <div class="field"><label for="p-cat">Categoria</label><input class="input" id="p-cat" list="cats" value="${esc(p.category||'')}"><datalist id="cats">${[...new Set(db.products.map(x=>x.category))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div>
-  <div class="field"><label for="p-price">Preço (R$)</label><input class="input" id="p-price" type="number" inputmode="decimal" step="0.01" value="${p.price??''}"></div>
-  <div class="field"><label for="p-stock">Estoque (deixe vazio se não controla)</label><input class="input" id="p-stock" type="number" inputmode="numeric" value="${p.stock??''}"></div>
-  <div class="field"><label for="p-min">Avisar quando tiver até</label><input class="input" id="p-min" type="number" inputmode="numeric" value="${p.min??0}"></div>
-  <button class="btn primary block" data-act="saveprod" data-id="${p.id||''}">${icon('check')}Salvar</button>
-  ${p.id ? `<button class="btn block ghost" data-act="delprod" data-id="${p.id}" style="margin-top:8px;color:#ff7a73">Excluir produto</button>`:''}`);
+  sheet(`<h2 class="sh-t">${p.id?'Editar produto':'Novo produto'}</h2>
+  <div class="field"><label for="p-name">Nome</label><input class="input" id="p-name" value="${esc(p.name||'')}" autocapitalize="sentences"></div>
+  <div class="field"><label for="p-cat">Categoria</label><input class="input" id="p-cat" list="cats" value="${esc(p.category||'')}" placeholder="Pneus, Serviços, Peças…"><datalist id="cats">${[...new Set(db.products.map(x=>x.category))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div>
+  <div class="field"><label for="p-price">Preço (R$)</label><input class="input num" id="p-price" type="number" inputmode="decimal" step="0.01" value="${p.price??''}"></div>
+  <div class="field"><label for="p-stock">Quantidade em estoque (deixe vazio se não controla)</label><input class="input num" id="p-stock" type="number" inputmode="numeric" value="${p.stock??''}"></div>
+  <div class="field"><label for="p-min">Avisar quando tiver só</label><input class="input num" id="p-min" type="number" inputmode="numeric" value="${p.min??0}"></div>
+  <button class="btn primary block" data-act="saveprod" data-id="${p.id||''}">${icon('check')}Salvar produto</button>
+  ${p.id ? `<button class="btn block ghost danger" data-act="delprod" data-id="${p.id}" style="margin-top:8px">${icon('trash')}Excluir produto</button>`:''}`);
 }
 function clientSheet(id){
-  const c = clientOf(id), sales = db.sales.filter(s => s.clientId===id).sort((a,b) => b.date.localeCompare(a.date)), debt = debtOf(id);
+  const c = clientOf(id); if (!c) return;
+  const sales = db.sales.filter(s => s.clientId===id).sort((a,b) => b.date.localeCompare(a.date)), debt = debtOf(id);
   const next = unpaid().find(s => s.clientId===id);
-  sheet(`<div class="row" style="padding:0 0 12px"><div class="avatar">${esc(c.name[0])}</div><div class="grow"><div class="title" style="font-size:20px">${esc(c.name)}</div>
-    <div class="sub">${esc([c.vehicle,c.plate,c.neighborhood].filter(Boolean).join(' · '))}</div><div class="sub">${esc(c.phone||'Sem telefone')}</div></div></div>
-    <div class="glass card stat ${debt?'hero':''}"><div class="label">Deve no total</div><div class="value num">${brl(debt)}</div></div>
-    <div class="actions" style="padding:12px 0">
-      <button class="btn primary sm" data-act="salefor" data-id="${id}">${icon('plus')}Novo serviço</button>
-      ${next ? `<button class="btn wa sm" data-act="wa" data-id="${next.id}">${icon('wa')}Cobrar</button>`:''}
-      <button class="btn sm" data-act="editclient" data-id="${id}">${icon('edit')}Editar</button></div>
-    <h2>Histórico</h2><div class="list">${sales.length ? sales.map(s => saleCard(s)).join('') : '<div class="sub">Sem serviços ainda.</div>'}</div>`);
+  const info = [c.vehicle, c.plate && 'placa ' + c.plate, c.neighborhood].filter(Boolean).join(', ');
+  sheet(`<div class="cs-head"><span class="avatar lg">${esc(ini(c.name))}</span><div class="grow"><h2 class="sh-t">${esc(c.name)}</h2>${info ? `<span class="sh-s">${esc(info)}</span>` : ''}<span class="sh-s">${esc(c.phone || 'Sem telefone')}</span></div></div>
+    <div class="glass cs-debt ${debt?'owing':''}"><span class="lbl">${debt ? 'Deve no total' : 'Não deve nada'}</span><span class="big num">${brl(debt)}</span></div>
+    <div class="cs-acts">
+      <button class="btn primary" data-act="salefor" data-id="${id}">${icon('plus')}Novo serviço</button>
+      ${next ? `<button class="btn wa" data-act="wa" data-id="${next.id}">${icon('wa')}Cobrar</button>`:''}
+      <button class="btn" data-act="editclient" data-id="${id}">${icon('edit')}Editar</button></div>
+    <h2>Histórico</h2><div class="list">${sales.length ? sales.map(s => saleCard(s, true)).join('') : '<p class="sub">Nenhum serviço ainda.</p>'}</div>`);
 }
 
 /* ---------- Busca rápida (Ctrl+K) ---------- */
@@ -524,7 +763,7 @@ function palette(){
   hardClose();
   const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.dataset.act = 'close';
   const box = document.createElement('div'); box.className = 'pal'; box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-label','Busca rápida');
-  box.innerHTML = `<div class="search">${icon('search')}<input class="input" id="pal-q" placeholder="Ir para uma tela ou buscar cliente" aria-label="Busca rápida" autocomplete="off"></div><div class="pal-list" id="pal-list" role="listbox"></div><div class="hint pal-hint">↑ ↓ escolhe · Enter abre · Esc fecha</div>`;
+  box.innerHTML = `<div class="search">${icon('search')}<input class="input" id="pal-q" placeholder="Ir para uma tela ou buscar cliente" aria-label="Busca rápida" autocomplete="off"></div><div class="pal-list" id="pal-list" role="listbox"></div><p class="hint pal-hint">Setas escolhem, Enter abre, Esc fecha</p>`;
   document.body.append(bg, box);
   const all = [
     {t:'Início', s:'Resumo do dia', ic:'home', run:() => go('home')},
@@ -533,34 +772,43 @@ function palette(){
     {t:'A receber', s:'Quem deve e quando paga', ic:'wallet', run:() => go('receivable')},
     {t:'Estoque', s:'Produtos e serviços', ic:'box', run:() => go('stock')},
     {t:'Novo cliente', s:'Cadastrar', ic:'plus', run:() => clientForm()},
-    ...db.clients.map(c => ({t:c.name, s:[c.vehicle, c.plate].filter(Boolean).join(' · ') || 'Cliente', ic:'users', run:() => clientSheet(c.id)}))
+    ...db.clients.map(c => ({t:c.name, s:[c.vehicle, c.plate].filter(Boolean).join(', ') || 'Cliente', ic:'users', run:() => clientSheet(c.id)}))
   ];
-  let sel = 0, shown = [];
+  let sel = 0, list = [];
   const draw = () => {
     const q = $('#pal-q').value.toLowerCase().trim();
-    shown = all.filter(x => !q || (x.t+' '+x.s).toLowerCase().includes(q)).slice(0, 8);
-    sel = Math.min(sel, Math.max(shown.length-1, 0));
-    $('#pal-list').innerHTML = shown.length ? shown.map((x,i) => `<button class="pal-i ${i===sel?'on':''}" data-pi="${i}" role="option" aria-selected="${i===sel}">${icon(x.ic)}<span class="grow"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span></button>`).join('') : '<div class="sub" style="padding:18px 8px">Nada encontrado.</div>';
+    list = all.filter(x => !q || (x.t+' '+x.s).toLowerCase().includes(q)).slice(0, 8);
+    sel = Math.min(sel, Math.max(list.length-1, 0));
+    $('#pal-list').innerHTML = list.length ? list.map((x,i) => `<button class="pal-i ${i===sel?'on':''}" data-pi="${i}" role="option" aria-selected="${i===sel}">${icon(x.ic)}<span class="grow"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span></button>`).join('') : '<p class="sub" style="padding:18px 8px">Nada encontrado.</p>';
   };
-  const run = i => { const x = shown[i]; if (!x) return; hardClose(); x.run(); };
+  const run = i => { const x = list[i]; if (!x) return; hardClose(); x.run(); if (!document.querySelector('.sheet')) popOverlay(); };
   $('#pal-q').addEventListener('input', () => { sel = 0; draw(); });
   box.addEventListener('keydown', e => {
-    if (e.key==='ArrowDown'){ e.preventDefault(); sel = Math.min(sel+1, shown.length-1); draw(); }
+    if (e.key==='ArrowDown'){ e.preventDefault(); sel = Math.min(sel+1, list.length-1); draw(); }
     else if (e.key==='ArrowUp'){ e.preventDefault(); sel = Math.max(sel-1, 0); draw(); }
     else if (e.key==='Enter'){ e.preventDefault(); run(sel); }
   });
   $('#pal-list').addEventListener('click', e => { const b = e.target.closest('[data-pi]'); if (b) run(+b.dataset.pi); });
-  draw(); $('#pal-q').focus();
+  draw(); $('#pal-q').focus(); pushOverlay();
 }
 
 /* ---------- Ações (delegação de eventos) ---------- */
+function setDue(d){
+  draft.due = d; const [a, b] = dueParts(d);
+  const x = $('#dueTxt'), y = $('#dueSub'), i = $('#ns-due');
+  if (x) x.textContent = a; if (y) y.textContent = b; if (i && i.value !== d) i.value = d;
+  document.querySelectorAll('[data-act="dueplus"]').forEach(c => c.classList.toggle('on', addDays(today(), +c.dataset.n) === d));
+}
 const A = {
-  close: closeSheet,
+  close: () => closeSheet(),
   palette: () => palette(),
   collapse: () => toggleSide(),
-  logout: async () => { if (db.pending) await sync(); await sb.auth.signOut(); try { localStorage.removeItem(KEY); } catch(e){} location.reload(); },
-  filter: e => { filter = e.k; render(); },
-  cat: e => { cat = e.k; render(); },
+  back: () => { if (navDepth > 0) history.back(); else go('home', 'replace'); },
+  logout: () => sheet(`<h2 class="sh-t">Sair da conta?</h2><p class="sh-s">Pra entrar de novo vai precisar do e-mail e da senha.</p><button class="btn primary block" data-act="logoutok" style="margin-top:20px">${icon('logout')}Sair da conta</button>`),
+  logoutok: async () => { if (db.pending) await sync(); await sb.auth.signOut(); try { localStorage.removeItem(KEY); } catch(e){} location.reload(); },
+  filter: e => { filter = e.k; render('soft'); },
+  cfilter: e => { cfilter = e.k; document.querySelectorAll('[data-act="cfilter"]').forEach(b => { const on = b.dataset.k === e.k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); $('#clist').innerHTML = clientRows($('#q')?.value || ''); if (!reduceMotion()) document.querySelectorAll('#clist>*').forEach((u,i) => u.animate?.([{opacity:0, transform:'translateY(10px)'}, {opacity:1, transform:'none'}], {duration:300, delay:Math.min(i,8)*28, easing:'cubic-bezier(.22,1,.36,1)', fill:'backwards'})); },
+  cat: e => { cat = e.k; if (tab === 'newsale'){ document.querySelectorAll('[data-act="cat"]').forEach(b => b.classList.toggle('on', b.dataset.k === e.k)); $('#plist').innerHTML = productRows($('#pq')?.value || ''); } else render('soft'); },
   newclient: () => clientForm(),
   client: e => clientSheet(e.id),
   editclient: e => clientForm(clientOf(e.id)),
@@ -569,21 +817,22 @@ const A = {
     if (!v('name')) return toast('Coloque o nome do cliente');
     const data = {name:v('name'), phone:v('phone'), neighborhood:v('neighborhood'), vehicle:v('vehicle'), plate:v('plate').toUpperCase()};
     if (e.id) Object.assign(clientOf(e.id), data); else { const c = {id:uid(), ...data}; db.clients.push(c); draft.clientId = c.id; }
-    save(); closeSheet(); render(); toast('Cliente salvo');
+    save(); closeSheet(); render('quiet'); toast('Cliente salvo');
   },
   salefor: e => { draft.clientId = e.id; closeSheet(); go('newsale'); },
   add: e => {
     const p = db.products.find(x => x.id===e.id), it = draft.items.find(i => i.pid===p.id);
     if (it) it.qty++; else draft.items.push({pid:p.id, name:p.name, qty:1, price:p.price});
     keepCart(); buzz();
+    const b = document.querySelector(`.prow[data-id="${e.id}"]`); if (b){ b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 260); }
+    $('#sbTotal')?.animate?.([{transform:'scale(1.12)'}, {transform:'none'}], {duration:320, easing:'cubic-bezier(.34,1.56,.64,1)'});
   },
   inc: e => { draft.items[e.i].qty++; keepCart(); },
+  dec: e => { if (--draft.items[e.i].qty <= 0) draft.items.splice(e.i,1); keepCart(); },
   del: e => { const el = document.querySelector(`.item[data-row="${e.i}"]`); const rm = () => { draft.items.splice(e.i,1); keepCart(); }; if (el){ el.classList.add('gone'); setTimeout(rm, 240); } else rm(); buzz(); },
   paidnow: () => { draft.paidNow = $('#ns-paid').checked; $('#payBox').classList.toggle('open', draft.paidNow); $('#dueBox').classList.toggle('open', !draft.paidNow); },
-  setpay: e => { draft.payMethod = e.k; document.querySelectorAll('.pay button').forEach(b => b.classList.toggle('on', b.dataset.k===e.k)); buzz(); },
-  dueplus: e => { draft.due = addDays(today(), +e.n); $('#ns-due').value = draft.due; $('#dueTxt').textContent = dueLabel(draft.due); buzz(); },
-  paysale: e => { const s = db.sales.find(x => x.id===e.id); s.paid = true; s.paidAt = today(); s.payMethod = e.k; save(); closeSheet(); render(); confetti(); buzz(); toast('Pagamento registrado'); },
-  dec: e => { if (--draft.items[e.i].qty <= 0) draft.items.splice(e.i,1); keepCart(); },
+  setpay: e => { draft.payMethod = e.k; document.querySelectorAll('.paycard .pay button').forEach(b => { const on = b.dataset.k===e.k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); buzz(); },
+  dueplus: e => { setDue(addDays(today(), +e.n)); buzz(); },
   savesale: () => {
     draft.clientId = $('#ns-client').value; draft.due = $('#ns-due').value; draft.paidNow = $('#ns-paid').checked;
     if (!draft.clientId) return toast('Escolha o cliente');
@@ -595,41 +844,51 @@ const A = {
     draft.items.forEach(i => { const p = db.products.find(x => x.id===i.pid); if (p && p.stock!==null) p.stock = Math.max(0, p.stock - i.qty); });
     const wasPaid = draft.paidNow;
     draft = {clientId:'', items:[], due:addDays(today(),30), paidNow:false, payMethod:''};
-    save(); go('receivable'); if (wasPaid) confetti(); toast('Serviço salvo'); buzz();
+    save(); go('receivable', 'replace'); if (wasPaid) confetti(); toast('Serviço salvo'); buzz();
   },
-  pay: e => sheet(`<h2>Como o cliente pagou?</h2><div class="pay">${Object.entries(PAY).map(([k,[l,ic]]) => `<button data-act="paysale" data-id="${e.id}" data-k="${k}">${icon(ic)}${l}</button>`).join('')}</div>`),
+  pay: e => { const s = db.sales.find(x => x.id===e.id); if (!s) return; const c = clientOf(s.clientId) || {name:''};
+    sheet(`<h2 class="sh-t">Como o cliente pagou?</h2><p class="sh-s">${esc(c.name)}, ${brl(s.total)}</p><div class="pay" style="margin-top:18px">${Object.entries(PAY).map(([k,[l,ic]]) => `<button data-act="paysale" data-id="${e.id}" data-k="${k}">${icon(ic)}${l}</button>`).join('')}</div>`); },
+  paysale: e => { const s = db.sales.find(x => x.id===e.id); s.paid = true; s.paidAt = today(); s.payMethod = e.k; save(); closeSheet(); render(); confetti(); buzz(); toast('Pagamento recebido'); },
   wa: e => { const s = db.sales.find(x => x.id===e.id); if (!(clientOf(s.clientId)||{}).phone) return toast('Esse cliente está sem telefone. Edite o cadastro.'); window.open(waLink(s), '_blank', 'noopener'); },
   newprod: () => productForm(),
   editprod: e => productForm(db.products.find(p => p.id===e.id)),
   saveprod: e => {
     const g = k => $('#p-'+k).value.trim();
-    if (!g('name')) return toast('Coloque o nome');
+    if (!g('name')) return toast('Coloque o nome do produto');
     const data = {name:g('name'), category:g('cat')||'Outros', price:+g('price')||0, stock:g('stock')===''?null:+g('stock'), min:+g('min')||0};
     if (e.id) Object.assign(db.products.find(p => p.id===e.id), data); else db.products.push({id:uid(), ...data});
-    save(); closeSheet(); render(); toast('Produto salvo');
+    save(); closeSheet(); render('quiet'); toast('Produto salvo');
   },
-  delprod: e => { db.trash.products.push(e.id); db.products = db.products.filter(p => p.id!==e.id); save(); closeSheet(); render(); },
-  goal: () => sheet(`<h2 style="margin-top:0">Meta do mês</h2><div class="field"><label for="g">Quanto quer receber (R$)</label><input class="input" id="g" type="number" inputmode="decimal" value="${db.settings.goal}"></div><button class="btn primary block" data-act="savegoal">Salvar</button>`),
-  savegoal: () => { db.settings.goal = +$('#g').value || 5000; save(); closeSheet(); render(); }
+  delprod: e => { db.trash.products.push(e.id); db.products = db.products.filter(p => p.id!==e.id); save(); closeSheet(); render('quiet'); toast('Produto excluído'); },
+  goal: () => sheet(`<h2 class="sh-t">Meta do mês</h2><p class="sh-s">Quanto você quer receber dos fiados neste mês.</p><div class="field"><label for="g">Meta em reais</label><input class="input num" id="g" type="number" inputmode="decimal" value="${db.settings.goal}"></div><button class="btn primary block" data-act="savegoal">${icon('check')}Salvar meta</button>`),
+  savegoal: () => { db.settings.goal = +$('#g').value || 5000; save(); closeSheet(); render(); toast('Meta salva'); },
+  // alerta de atraso
+  alwa: e => { const s = db.sales.find(x => x.id===e.id); if (s && (clientOf(s.clientId)||{}).phone) window.open(waLink(s), '_blank', 'noopener'); else toast('Esse cliente está sem telefone. Edite o cadastro.'); closeAlarm(); },
+  allate: () => closeAlarm(() => { filter = 'late'; go('receivable'); }),
+  aloff: () => closeAlarm()
 };
 function updTotal(){ const t = brl(draft.items.reduce((s,i)=>s+i.qty*i.price,0)); const e = $('#sbTotal'); if (e) e.textContent = t; return t; }
 function keepCart(){ $('#cart').innerHTML = cartHTML(draft.items.reduce((t,i)=>t+i.qty*i.price,0)); updTotal(); }
 
 document.addEventListener('click', ev => {
+  if (ev.target.id === 'ns-due' && ev.target.showPicker && matchMedia('(hover:hover) and (pointer:fine)').matches){ try { ev.target.showPicker(); } catch(e){} }
   const t = ev.target.closest('[data-act],[data-tab]'); if (!t) return;
   if (t.dataset.tab) return go(t.dataset.tab);
   if (t.tagName==='INPUT' && t.type!=='checkbox') return;
   A[t.dataset.act]?.(t.dataset);
 });
+function pickClient(id){ draft.clientId = id; const p = $('#pickIn'); if (p) p.innerHTML = pickHTML(); }
 document.addEventListener('input', ev => {
   const t = ev.target;
   if (t.id==='q') $('#clist').innerHTML = clientRows(t.value);
   if (t.id==='pq') $('#plist').innerHTML = productRows(t.value);
-  if (t.id==='ns-due' && t.value){ draft.due = t.value; $('#dueTxt').textContent = dueLabel(t.value); }
-  if (t.dataset?.act==='price'){ draft.items[t.dataset.i].price = +t.value || 0; const tot = $('.total .num'); const v = updTotal(); if (tot) tot.textContent = v; }
+  if (t.id==='ns-due' && t.value) setDue(t.value);
+  if (t.id==='ns-client') pickClient(t.value);
+  if (t.dataset?.act==='price'){ draft.items[t.dataset.i].price = +t.value || 0; const v = updTotal(), tot = $('#cart .total .val'); if (tot) tot.textContent = v; }
 });
+document.addEventListener('change', ev => { if (ev.target.id === 'ns-client') pickClient(ev.target.value); });
 document.addEventListener('keydown', ev => {
-  if (ev.key==='Escape') closeSheet();
+  if (ev.key==='Escape'){ if (AL) closeAlarm(); else closeSheet(); }
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '');
   if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase()==='k' && $('#app')){ ev.preventDefault(); palette(); }
   else if (!typing && ev.key==='[' && $('#app')) toggleSide();
@@ -639,19 +898,23 @@ document.addEventListener('pointermove', ev => {
   const g = ev.target.closest && ev.target.closest('.glass'); if (!g) return;
   const r = g.getBoundingClientRect(); g.style.setProperty('--mx', (ev.clientX - r.left) + 'px'); g.style.setProperty('--my', (ev.clientY - r.top) + 'px');
 }, {passive:true});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) alarmCheck(); });
 
 /* ---------- Login (Supabase Auth) ---------- */
 function lockScreen(mode='in', msg=''){
-  const up = mode==='up';
-  $('#root').innerHTML = `<div class="login"><div class="glass"><div class="logo" style="margin:0 auto 16px">${icon('wheel')}</div>
-    <h1 style="text-align:center;margin:0 0 6px;font-style:italic">Borracharia Silva Campos</h1>
-    <p class="sub" style="text-align:center">${up?'Crie o acesso do dono da borracharia.':'Entre com seu e-mail e senha.'}</p>
-    <div class="field"><label for="em">E-mail</label><input class="input" id="em" type="email" autocomplete="username" inputmode="email"></div>
-    <div class="field"><label for="pw">Senha ${up?'(mínimo 6 caracteres)':''}</label><input class="input" id="pw" type="password" autocomplete="${up?'new-password':'current-password'}"></div>
-    <p id="err" class="sub" style="min-height:44px;color:${msg.startsWith('✓')?'#3DDC97':'#ff7a73'}" role="alert">${esc(msg)}</p>
-    <button class="btn primary block" id="go">${icon('lock')}${up?'Criar acesso':'Entrar'}</button>
-    <button class="btn ghost block" id="sw" style="margin-top:8px">${up?'Já tenho acesso':'Primeira vez? Criar acesso'}</button></div></div>`;
-  const say = m => $('#err').textContent = m;
+  const up = mode==='up', ok = msg.startsWith('✓');
+  $('#root').innerHTML = `<div class="login">
+    <div class="lg-brand"><div class="logo">${icon('wheel')}</div><div><span class="wordmark">Silva Campos</span><small>Borracharia em Itapetininga</small></div></div>
+    <div class="lg-copy"><h1>${up ? 'Crie o acesso da borracharia.' : 'Seu caderno de fiado, agora no celular.'}</h1>
+      <p>${up ? 'Use o e-mail do dono. A senha precisa ter pelo menos 6 caracteres.' : 'Veja quem paga hoje, quem atrasou e cobre pelo WhatsApp em um toque.'}</p></div>
+    <div class="glass lg-card">
+      <div class="field"><label for="em">E-mail</label><div class="ifield">${icon('mail')}<input class="input" id="em" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="seu@email.com"></div></div>
+      <div class="field"><label for="pw">Senha${up ? ' (mínimo 6 caracteres)' : ''}</label><div class="ifield pw">${icon('lock')}<input class="input" id="pw" type="password" autocomplete="${up?'new-password':'current-password'}"><button type="button" class="eye" id="eye" aria-label="Mostrar senha" aria-pressed="false">${icon('eye')}</button></div></div>
+      <p id="err" class="${ok?'ok':''}" role="alert">${esc(msg.replace(/^✓\s*/, ''))}</p>
+      <button class="btn primary block" id="go">${up?'Criar acesso':'Entrar'}</button>
+      <button class="btn ghost block" id="sw">${up?'Já tenho acesso':'Primeira vez? Criar acesso'}</button></div></div>`;
+  scene('login', true);
+  const say = m => { const e = $('#err'); e.classList.remove('ok'); e.textContent = m; };
   const submit = async () => {
     const email = $('#em').value.trim(), password = $('#pw').value;
     if (!email || password.length < 6) return say('Coloque o e-mail e uma senha de pelo menos 6 caracteres.');
@@ -666,29 +929,32 @@ function lockScreen(mode='in', msg=''){
     lockScreen('in', '✓ Enviamos um e-mail de confirmação. Confirma e depois entra aqui.');
   };
   $('#go').onclick = submit; $('#sw').onclick = () => lockScreen(up ? 'in' : 'up');
+  $('#eye').onclick = () => { const p = $('#pw'), e = $('#eye'), show = p.type === 'password'; p.type = show ? 'text' : 'password';
+    e.setAttribute('aria-pressed', show); e.setAttribute('aria-label', show ? 'Esconder senha' : 'Mostrar senha'); e.innerHTML = icon(show ? 'eyeOff' : 'eye'); p.focus(); };
   $('#pw').addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
   $('#em').addEventListener('keydown', e => { if (e.key === 'Enter') $('#pw').focus(); });
   hideSplash();
 }
 
 function applySide(){ let m = '0'; try { m = localStorage.getItem('bsc_side') || '0'; } catch(e){} document.body.classList.toggle('side-min', m==='1'); const c = $('#collapse'); if (c) c.setAttribute('aria-expanded', m==='1' ? 'false' : 'true'); }
-function toggleSide(){ const min = !document.body.classList.contains('side-min'); try { localStorage.setItem('bsc_side', min ? '1' : '0'); } catch(e){} applySide(); }
+function toggleSide(){ const min = !document.body.classList.contains('side-min'); try { localStorage.setItem('bsc_side', min ? '1' : '0'); } catch(e){} applySide(); setTimeout(() => scene(sc.name), 470); }
 function boot(){
-  $('#root').innerHTML = `<div id="app"><header class="top"><div class="brand"><div class="logo">${icon('wheel')}</div><div><h1>Borracharia Silva Campos</h1><small class="syncs">Fiado digital</small></div></div>
-    <div class="hbtns"><button class="btn sm ghost" data-act="palette" aria-label="Buscar">${icon('search')}</button><button class="btn sm ghost" data-act="logout" aria-label="Sair">${icon('lock')}</button></div></header><main id="main"></main></div>
+  $('#root').innerHTML = `<div id="app"><header class="top"><div class="brand"><div class="logo">${icon('wheel')}</div><div class="bt"><small class="syncs">${greet()}</small><h1>Silva Campos</h1></div></div>
+    <div class="hbtns"><button class="cbtn" data-act="palette" aria-label="Buscar">${icon('search')}</button><button class="cbtn" data-act="logout" aria-label="Sair da conta">${icon('logout')}</button></div></header><main id="main"></main></div>
     <nav class="bottom" aria-label="Navegação">
-      <div class="side-head"><div class="brand"><div class="logo">${icon('wheel')}</div><div class="bn"><h1>Silva Campos</h1><small class="syncs">Fiado digital</small></div></div>
-        <button id="collapse" data-act="collapse" aria-label="Recolher ou abrir o menu" aria-expanded="true" data-tip="Recolher menu">${icon('chev')}</button></div>
+      <div class="side-head"><div class="brand"><div class="logo">${icon('wheel')}</div><div class="bn"><h1>Silva Campos</h1><small class="syncs">${greet()}</small></div></div>
+        <button id="collapse" class="cbtn" data-act="collapse" aria-label="Recolher ou abrir o menu" aria-expanded="true" data-tip="Recolher menu">${icon('chev')}</button></div>
       <button class="side-search" data-act="palette" data-tip="Buscar">${icon('search')}<span class="lb">Buscar</span><kbd>Ctrl K</kbd></button>
-      <div class="bar">
+      <div class="bar edge">
         <button data-tab="home" data-tip="Início">${icon('home')}<span class="lb">Início</span></button>
         <button data-tab="clients" data-tip="Clientes">${icon('users')}<span class="lb">Clientes</span></button>
         <button data-tab="newsale" class="fab" aria-label="Novo serviço" data-tip="Novo serviço">${icon('plus')}<span class="lb">Novo serviço</span></button>
-        <button data-tab="receivable" data-tip="A receber">${icon('wallet')}<span class="lb">A receber</span><span class="dot" id="dot" hidden></span></button>
+        <button data-tab="receivable" data-tip="A receber">${icon('wallet')}<span class="lb">A receber</span><span class="dot num" id="dot" hidden></span></button>
         <button data-tab="stock" data-tip="Estoque">${icon('box')}<span class="lb">Estoque</span></button></div>
-      <div class="side-foot"><button data-act="logout" data-tip="Sair">${icon('lock')}<span class="lb">Sair da conta</span></button></div>
+      <div class="side-foot"><button data-act="logout" data-tip="Sair">${icon('logout')}<span class="lb">Sair da conta</span></button></div>
     </nav>`;
-  applySide(); render();
+  document.body.dataset.view = tab; applySide(); render('silent'); scene(tab, true);
+  try { history.replaceState({tab}, ''); } catch(e){}
 }
 
 async function start(){
@@ -697,14 +963,14 @@ async function start(){
   const c = readCache(), cached = !!(c && c.uid === session.user.id);
   db.uid = session.user.id;
   if (cached) db = Object.assign(db, c, {uid:db.uid});
-  boot(); setStatus('syncing');
+  boot(); setStatus('loading');
   if (cached) hideSplash();
   try {
     if (db.pending) await sync();
     await loadRemote(); dataVer++; setStatus('ok');
-    if (!introBusy) render(true);
+    if (!introBusy){ render('quiet'); alarmCheck(); }
     if (db.pending) sync();
-  } catch(e){ console.warn(e); setStatus('off'); }
+  } catch(e){ console.warn(e); netFailed = true; setStatus('off'); if (!introBusy) alarmCheck(); }
   hideSplash();
 }
 
