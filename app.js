@@ -155,7 +155,21 @@ function home(){
   const top = Object.entries(tally).sort((a,b) => b[1]-a[1]).slice(0,5), tmax = top[0]?.[1] || 1;
 
   const row = s => saleCard(s, false);
+  const hr = new Date().getHours(), hello = hr<12 ? 'Bom dia' : hr<18 ? 'Boa tarde' : 'Boa noite';
+  const future = open.filter(s => status(s)==='future');
+  const say = !open.length ? 'Nenhum fiado em aberto. Tudo em dia.' :
+    [late.length ? `${late.length} atrasado${late.length>1?'s':''}` : '', tod.length ? `${tod.length} pra hoje` : ''].filter(Boolean).join(' e ') || `${open.length} em aberto, nenhum vencendo hoje`;
+  // rosca: situação do que está em aberto
+  const parts = [['Atrasado', sum(late), '#FF5A4F'], ['Hoje', sum(tod), '#FFB020'], ['Próximos', sum(future), '#F2F0EB']].filter(x => x[1] > 0);
+  const R = 42, CC = 2*Math.PI*R, tot = parts.reduce((t,x) => t+x[1], 0) || 1; let cum = 0;
+  const segs = parts.map(([n,v,c]) => { const len = v/tot*CC, o = -cum; cum += len;
+    return `<circle cx="60" cy="60" r="${R}" fill="none" stroke="${c}" stroke-width="16" stroke-dasharray="${Math.max(len-2,0)} ${CC}" stroke-dashoffset="${o}" transform="rotate(-90 60 60)"/>`; }).join('');
+  // próximos 7 dias
+  const wk = []; for (let k=0;k<7;k++){ const d = addDays(today(), k), dt = new Date(d+'T12:00:00'); wk.push({d, n:dt.getDate(), w:['D','S','T','Q','Q','S','S'][dt.getDay()], v:sum(open.filter(s => s.due===d))}); }
+  const wmax = Math.max(...wk.map(x => x.v), 1);
+  const week = wk.map((x,i) => `<div class="day ${i===0?'now':''}"><div class="amt num">${x.v ? Math.round(x.v) : ''}</div><div class="col"><i style="height:${x.v ? Math.max(x.v/wmax*100,8) : 3}%;animation-delay:${i*60}ms"></i></div><div class="w">${x.w}</div><div class="n num">${x.n}</div></div>`).join('');
   return `<div class="view">
+  <div class="hello"><div class="hi">${hello}!</div><div class="sum">${say}</div></div>
   <div class="grid2 wide stagger">
     <div class="glass card stat hero"><div class="label">${icon('wallet')}Total a receber</div><div class="value num" data-count="${sum(open)}" data-money>${brl(0)}</div></div>
     <div class="glass card stat red ${late.length?'late':''}"><div class="label">${icon('alert')}Atrasado (${late.length})</div><div class="value num" data-count="${sum(late)}" data-money>${brl(0)}</div></div>
@@ -167,6 +181,14 @@ function home(){
 
   ${late.length ? `<h2>Atrasados</h2><div class="list stagger">${late.slice(0,3).map(row).join('')}</div>` : ''}
   ${tod.length ? `<h2>Pagam hoje</h2><div class="list stagger">${tod.map(row).join('')}</div>` : ''}
+
+  ${open.length ? `<div class="grid2 split" style="margin-top:20px">
+    <div class="glass card donut-card"><div class="sub" style="margin-bottom:8px">Situação dos fiados</div>
+      <div class="donut-wrap"><svg viewBox="0 0 120 120" class="donut" role="img" aria-label="Fiados em aberto por situação"><circle cx="60" cy="60" r="${R}" fill="none" stroke="#1E1E21" stroke-width="16"/>${segs}</svg>
+      <div class="dc"><b class="num">${open.length}</b><span>em aberto</span></div></div>
+      <div class="legend">${parts.map(([n,v,c]) => `<div><i style="background:${c}"></i><span>${n}</span><b class="num">${brl(v)}</b></div>`).join('')}</div></div>
+    <div class="glass card monitor"><div class="sub" style="margin-bottom:6px">Vencimentos nos próximos 7 dias</div><div class="week" role="img" aria-label="Valores a vencer em cada um dos próximos 7 dias">${week}</div></div>
+  </div>` : ''}
 
   <h2>Recebimentos por mês</h2>
   <div class="glass card chart" role="img" aria-label="Gráfico de barras com o valor recebido nos últimos 6 meses">
