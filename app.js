@@ -110,10 +110,10 @@ const monthKey = d => d.slice(0,7);
 
 function waLink(s){
   const c = clientOf(s.clientId) || {};
-  const items = s.items.map(i => `${i.qty}x ${i.name}`).join(', ');
+  const lines = s.items.map(i => `• ${i.qty}x ${i.name} — ${brl(i.qty*i.price)}`).join('\n');
   const late = s.due < today();
   const msg = `Oi, ${c.name?.split(' ')[0] || ''}, tudo bem? Aqui é da Borracharia Silva Campos.\n\n` +
-    `No dia ${fdate(s.date)} você fez este serviço com a gente: ${items}, no valor de ${brl(s.total)}. ` +
+    `No dia ${fdate(s.date)} você fez estes serviços com a gente:\n${lines}\n\n*Total: ${brl(s.total)}*\n\n` +
     (late ? `Combinamos o pagamento para ${fdate(s.due)}, mas esse dia já passou. Você consegue acertar hoje?`
           : `Combinamos o pagamento para ${fdate(s.due)}. Só pra te lembrar, tá?`) +
     `\n\nQualquer coisa é só me chamar. Obrigado!`;
