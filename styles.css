@@ -270,3 +270,20 @@ nav.bottom .fab::after{display:none}
   header.top #lockbtn{position:fixed;left:20px;bottom:24px;pointer-events:auto}
   .brand h1{font-size:22px}
 }
+
+/* demais telas */
+.hello.page{padding-bottom:12px}
+.hello.page .hi{font-size:clamp(36px,10vw,52px)}
+.owe{text-align:right;flex:none}
+.debt{font-family:var(--display);font-size:24px;font-weight:700;line-height:1;color:var(--red-hi)}
+.price{font-family:var(--display);font-size:22px;font-weight:700}
+.tot .big,.savebar .big{font-family:var(--display);font-size:clamp(40px,12vw,56px);font-weight:700;line-height:1}
+.split-bar{display:flex;gap:3px;height:12px;margin:14px 0 12px;border-radius:6px;overflow:hidden}
+.split-bar i{display:block;min-width:0;border-radius:3px;transform-origin:left;animation:growx 1s var(--ease) both}
+.legend.row3{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px 16px;margin-top:0}
+h2.stp{display:flex;align-items:center;gap:10px}
+h2.stp i{font-style:normal;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--red);color:#fff;font-size:16px}
+.savebar{position:sticky;bottom:calc(var(--nav-h) + 22px);z-index:30;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding:12px 12px 12px 18px;border-radius:var(--r);background:rgba(10,10,11,.94);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.savebar .big{font-size:34px}
+.savebar .btn{min-height:56px;padding:0 28px;font-size:17px}
+@media (min-width:1024px){.savebar{bottom:20px}}
