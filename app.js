@@ -16,7 +16,12 @@ const I = {
   trend:'<path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/>',
   edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
   lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
-  tire:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.500"/><path d="M12 3v5.500M12 15.500V21M3 12h5.500M15.500 12H21"/>'
+  wheel:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="2.4"/><path d="M12 9.6V4.4M14.3 11.2l4.9-1.6M13.4 14l3 4.1M10.6 14l-3 4.1M9.7 11.2L4.8 9.6"/>',
+  trash:'<path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  pix:'<path d="M12 3l4 4-4 4-4-4zM12 13l4 4-4 4-4-4z"/><path d="M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',
+  card:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/>',
+  cash:'<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.8"/><path d="M6 9.5v.1M18 14.5v.1"/>',
+  cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'
 };
 const icon = (n, c='') => `<svg class="icon ${c}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 
@@ -31,6 +36,7 @@ const addDays = (s, n) => { const d = new Date(s+'T12:00:00'); d.setDate(d.getDa
 const fdate = s => s ? s.split('-').reverse().join('/') : '';
 const diffDays = (a, b) => Math.round((new Date(a+'T12:00:00') - new Date(b+'T12:00:00')) / 864e5);
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random()*16|0; return (c==='x'?r:(r&3|8)).toString(16); }));
+const PAY = {pix:['Pix','pix'], cartao:['Cartão','card'], dinheiro:['Dinheiro','cash']};
 const MONTHS = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 
 /* ---------- Dados: Supabase (nuvem) + cópia local pra funcionar offline ---------- */
@@ -54,8 +60,8 @@ const M = {
             from:r => ({id:r.id,name:r.name,phone:r.phone||'',neighborhood:r.neighborhood||'',vehicle:r.vehicle||'',plate:r.plate||''}) },
   products:{ to:p => ({id:p.id,name:p.name,category:p.category,price:p.price,stock:p.stock,min_stock:p.min||0}),
              from:r => ({id:r.id,name:r.name,category:r.category,price:+r.price,stock:r.stock,min:r.min_stock||0}) },
-  sales:{ to:s => ({id:s.id,client_id:s.clientId,sale_date:s.date,due_date:s.due,total:s.total,paid:s.paid,paid_at:s.paidAt||null,items:s.items}),
-          from:r => ({id:r.id,clientId:r.client_id,date:r.sale_date,due:r.due_date,total:+r.total,paid:r.paid,paidAt:r.paid_at,items:r.items}) }
+  sales:{ to:s => ({id:s.id,client_id:s.clientId,sale_date:s.date,due_date:s.due,total:s.total,paid:s.paid,paid_at:s.paidAt||null,pay_method:s.payMethod||null,items:s.items}),
+          from:r => ({id:r.id,clientId:r.client_id,date:r.sale_date,due:r.due_date,total:+r.total,paid:r.paid,paidAt:r.paid_at,payMethod:r.pay_method||null,items:r.items}) }
 };
 function cache(){ try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e){} }
 function readCache(){ try { return JSON.parse(localStorage.getItem(KEY)); } catch(e){ return null; } }
@@ -120,7 +126,7 @@ function waLink(s){
 let tab = 'home';
 let filter = 'all';
 let cat = 'Todos';
-let draft = {clientId:'', items:[], due:addDays(today(),30), paidNow:false};
+let draft = {clientId:'', items:[], due:addDays(today(),30), paidNow:false, payMethod:''};
 
 /* ---------- Telas ---------- */
 const views = {home, clients, newsale, receivable, stock};
@@ -151,13 +157,13 @@ function home(){
   const row = s => saleCard(s, false);
   return `<div class="view">
   <div class="grid2 wide stagger">
-    <div class="glass card stat">${'<div class="label">'+icon('wallet')+'A receber</div>'}<div class="value num" data-count="${sum(open)}" data-money>${brl(0)}</div></div>
+    <div class="glass card stat hero"><div class="label">${icon('wallet')}Total a receber</div><div class="value num" data-count="${sum(open)}" data-money>${brl(0)}</div></div>
     <div class="glass card stat red ${late.length?'late':''}"><div class="label">${icon('alert')}Atrasado (${late.length})</div><div class="value num" data-count="${sum(late)}" data-money>${brl(0)}</div></div>
     <div class="glass card stat"><div class="label">${icon('clock')}Paga hoje (${tod.length})</div><div class="value num" data-count="${sum(tod)}" data-money>${brl(0)}</div></div>
     <div class="glass card stat"><div class="label">${icon('check')}Recebido no mês</div><div class="value num" data-count="${rec}" data-money>${brl(0)}</div></div>
   </div>
 
-  ${!db.sales.length ? `<div class="glass card empty" style="margin-top:16px">${icon('tire')}<p>Ainda não tem nenhum serviço lançado.<br>Toque no botão vermelho lá embaixo pra começar.</p></div>` : ''}
+  ${!db.sales.length ? `<div class="glass card empty" style="margin-top:16px">${icon('wheel')}<p>Ainda não tem nenhum serviço lançado.<br>Toque no botão vermelho lá embaixo pra começar.</p></div>` : ''}
 
   ${late.length ? `<h2>Atrasados</h2><div class="list stagger">${late.slice(0,3).map(row).join('')}</div>` : ''}
   ${tod.length ? `<h2>Pagam hoje</h2><div class="list stagger">${tod.map(row).join('')}</div>` : ''}
@@ -189,11 +195,12 @@ function saleCard(s, withClient=true){
   const badge = st==='paid' ? `<span class="badge ok">${icon('check')}Pago</span>` :
     st==='late' ? `<span class="badge late">${icon('alert')}${-d} ${-d===1?'dia':'dias'} de atraso</span>` :
     st==='today' ? `<span class="badge today">${icon('clock')}Paga hoje</span>` : `<span class="badge">${icon('clock')}em ${d} dias</span>`;
-  return `<div class="glass"><div class="row sale">
+  const pm = s.paid && s.payMethod && PAY[s.payMethod] ? `<span class="badge ok">${icon(PAY[s.payMethod][1])}${PAY[s.payMethod][0]}</span>` : '';
+  return `<div class="glass ${st==='future'?'':'is-'+st}"><div class="row sale">
     <div class="avatar">${esc(c.name[0]||'?')}</div>
     <div class="grow"><div class="title">${esc(c.name)}</div><div class="sub">${esc(s.items.map(i=>`${i.qty}x ${i.name}`).join(', '))}</div>
-    <div class="sub">Vence ${fdate(s.due)}</div></div>
-    <div class="right"><div class="title num">${brl(s.total)}</div>${badge}</div></div>
+    <div class="sub">${s.paid ? 'Pago em '+fdate(s.paidAt||s.due) : 'Vence '+fdate(s.due)}</div></div>
+    <div class="right"><div class="title num">${brl(s.total)}</div>${pm || badge}</div></div>
     ${s.paid ? '' : `<div class="actions"><button class="btn wa sm" data-act="wa" data-id="${s.id}">${icon('wa')}Cobrar</button><button class="btn primary sm" data-act="pay" data-id="${s.id}">${icon('check')}Marcar pago</button></div>`}
   </div>`;
 }
@@ -203,7 +210,7 @@ function receivable(){
   const f = {all:()=>true, late:s=>status(s)==='late', today:s=>status(s)==='today', future:s=>status(s)==='future'}[filter];
   const list = open.filter(f);
   const chip = (k,l,n) => `<button class="chip ${filter===k?'on':''}" data-act="filter" data-k="${k}">${l} (${n})</button>`;
-  return `<div class="view"><h2 style="margin-top:8px">A receber · ${brl(sum(open))}</h2>
+  return `<div class="view"><h2 class="first">A receber · ${brl(sum(open))}</h2>
     <div class="chips">${chip('all','Todos',open.length)}${chip('late','Atrasados',open.filter(s=>status(s)==='late').length)}${chip('today','Hoje',open.filter(s=>status(s)==='today').length)}${chip('future','Próximos',open.filter(s=>status(s)==='future').length)}</div>
     <div class="list stagger">${list.length ? list.map(s => saleCard(s)).join('') : `<div class="glass card empty">${icon('check')}<p>Nada por aqui. Tudo em dia!</p></div>`}</div></div>`;
 }
@@ -228,7 +235,7 @@ function clientRows(q){
 function newsale(){
   const total = draft.items.reduce((t,i) => t + i.qty*i.price, 0);
   const cats = ['Todos', ...new Set(db.products.map(p => p.category))];
-  return `<div class="view"><h2 style="margin-top:8px">Novo serviço</h2>
+  return `<div class="view"><h2 class="first">Novo serviço</h2>
     <div class="glass card">
       <div class="field"><label for="ns-client">Cliente</label>
         <select class="input" id="ns-client"><option value="">Escolha o cliente</option>${db.clients.map(c => `<option value="${c.id}" ${draft.clientId===c.id?'selected':''}>${esc(c.name)}${c.plate?' · '+esc(c.plate):''}</option>`).join('')}</select></div>
@@ -241,11 +248,21 @@ function newsale(){
     <h2>Itens do serviço</h2>
     <div class="glass card" id="cart">${cartHTML(total)}</div>
     <div class="glass card" style="margin-top:12px">
-      <div class="field"><label for="ns-due">Dia combinado do pagamento</label><input class="input" type="date" id="ns-due" value="${draft.due}"></div>
-      <label style="display:flex;gap:12px;align-items:center;min-height:48px"><input type="checkbox" id="ns-paid" ${draft.paidNow?'checked':''} style="width:24px;height:24px;accent-color:#E10600"> Já foi pago na hora</label>
+      <label class="switch"><input type="checkbox" id="ns-paid" data-act="paidnow" ${draft.paidNow?'checked':''}><span class="tr"></span>Já foi pago na hora</label>
+      <div class="reveal ${draft.paidNow?'open':''}" id="payBox"><div>
+        <div class="sub" style="margin-top:4px">Como o cliente pagou?</div>
+        <div class="pay">${Object.entries(PAY).map(([k,[l,ic]]) => `<button data-act="setpay" data-k="${k}" class="${draft.payMethod===k?'on':''}">${icon(ic)}${l}</button>`).join('')}</div>
+      </div></div>
+      <div class="reveal ${draft.paidNow?'':'open'}" id="dueBox"><div>
+        <div class="sub" style="margin:10px 0 6px">Dia combinado do pagamento</div>
+        <label class="datebox">${icon('cal')}<span class="big num" id="dueTxt">${dueLabel(draft.due)}</span><input type="date" id="ns-due" value="${draft.due}" aria-label="Dia combinado do pagamento"></label>
+        <div class="hint">Toque na data para alterar o dia do pagamento</div>
+        <div class="quick">${[7,15,30,60].map(n => `<button class="chip" data-act="dueplus" data-n="${n}">+${n} dias</button>`).join('')}</div>
+      </div></div>
     </div>
     <button class="btn primary block" data-act="savesale" style="margin-top:12px;min-height:60px;font-size:18px">${icon('check')}Salvar serviço</button></div>`;
 }
+function dueLabel(d){ const n = diffDays(d, today()); return `${fdate(d).slice(0,5)} · ${n<=0?'hoje':n===1?'amanhã':'em '+n+' dias'}`; }
 function productRows(q){
   q = q.toLowerCase();
   const list = db.products.filter(p => (cat==='Todos'||p.category===cat) && (!q || p.name.toLowerCase().includes(q)));
@@ -254,16 +271,17 @@ function productRows(q){
 }
 function cartHTML(total){
   if (!draft.items.length) return '<div class="sub">Toque num produto acima pra adicionar.</div>';
-  return draft.items.map((i,idx) => `<div class="row" style="padding:10px 0;flex-wrap:wrap"><div class="grow"><div class="title">${esc(i.name)}</div>
-    <div class="sub"><input class="input num" type="number" inputmode="decimal" min="0" step="0.01" value="${i.price}" data-act="price" data-i="${idx}" aria-label="Preço de ${esc(i.name)}" style="width:120px;min-height:44px;margin-top:4px"></div></div>
-    <div class="stepper"><button data-act="dec" data-i="${idx}" aria-label="Diminuir">−</button><b class="num">${i.qty}</b><button data-act="inc" data-i="${idx}" aria-label="Aumentar">+</button></div></div>`).join('') +
+  return draft.items.map((i,idx) => `<div class="item" data-row="${idx}"><div class="name">${esc(i.name)}</div>
+    <input class="input num" type="number" inputmode="decimal" min="0" step="0.01" value="${i.price}" data-act="price" data-i="${idx}" aria-label="Preço de ${esc(i.name)}">
+    <div class="ctl"><div class="stepper"><button data-act="dec" data-i="${idx}" aria-label="Diminuir">−</button><b class="num">${i.qty}</b><button data-act="inc" data-i="${idx}" aria-label="Aumentar">+</button></div>
+    <button class="trash" data-act="del" data-i="${idx}" aria-label="Remover ${esc(i.name)}">${icon('trash')}</button></div></div>`).join('') +
     `<div class="total"><span>Total</span><span class="num">${brl(total)}</span></div>`;
 }
 
 function stock(){
   const cats = ['Todos', ...new Set(db.products.map(p => p.category))];
   const list = db.products.filter(p => cat==='Todos' || p.category===cat);
-  return `<div class="view"><h2 style="margin-top:8px">Catálogo e estoque</h2>
+  return `<div class="view"><h2 class="first">Catálogo e estoque</h2>
     <button class="btn primary block" data-act="newprod" style="margin-bottom:12px">${icon('plus')}Novo produto</button>
     <div class="chips">${cats.map(c => `<button class="chip ${cat===c?'on':''}" data-act="cat" data-k="${esc(c)}">${esc(c)}</button>`).join('')}</div>
     <div class="list stagger">${list.map(p => `<div class="glass"><button class="row" data-act="editprod" data-id="${p.id}"><div class="grow"><div class="title">${esc(p.name)}</div><div class="sub">${esc(p.category)}</div></div>
@@ -286,7 +304,16 @@ function countUp(el, to){
   const t0 = performance.now();
   (function f(t){ const p = Math.min((t-t0)/800,1), e = 1-Math.pow(1-p,3); el.textContent = brl(to*e); if (p<1) requestAnimationFrame(f); })(t0);
 }
-function go(t){ tab = t; cat = 'Todos'; render(); scrollTo({top:0}); }
+const ORDER = ['home','clients','newsale','receivable','stock'];
+function go(t){
+  const m = $('#main'), reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const left = ORDER.indexOf(t) < ORDER.indexOf(tab);
+  const swap = () => { tab = t; cat = 'Todos'; m.className = left ? 'dir-l' : ''; render(); scrollTo({top:0}); spinLogo(); };
+  if (!m || reduce || t === tab) return swap();
+  m.className = 'out' + (left ? ' dir-l' : '');
+  setTimeout(swap, 150);
+}
+function spinLogo(){ const l = $('.logo'); if (!l) return; l.classList.remove('spin'); void l.offsetWidth; l.classList.add('spin'); }
 
 function toast(m){ const t = document.createElement('div'); t.className='toast'; t.setAttribute('role','status'); t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 2800); }
 function buzz(){ try{ navigator.vibrate?.(30); }catch(e){} }
@@ -299,13 +326,17 @@ function confetti(){
 
 /* ---------- Sheets (janelas que sobem) ---------- */
 function sheet(html){
-  closeSheet();
+  hardClose();
   const bg = document.createElement('div'); bg.className='sheet-bg'; bg.dataset.act='close';
   const sh = document.createElement('div'); sh.className='sheet'; sh.setAttribute('role','dialog'); sh.setAttribute('aria-modal','true');
   sh.innerHTML = `<div class="grab"></div>${html}<button class="btn block ghost" data-act="close" style="margin-top:8px">Fechar</button>`;
   document.body.append(bg, sh);
 }
-function closeSheet(){ document.querySelectorAll('.sheet,.sheet-bg').forEach(e => e.remove()); }
+function closeSheet(){
+  const els = document.querySelectorAll('.sheet:not(.bye),.sheet-bg:not(.bye)'); if (!els.length) return;
+  els.forEach(e => { e.classList.add('bye'); e.removeAttribute('data-act'); setTimeout(() => e.remove(), 230); });
+}
+function hardClose(){ document.querySelectorAll('.sheet,.sheet-bg').forEach(e => e.remove()); }
 
 function clientForm(c={}){
   sheet(`<h2 style="margin-top:0">${c.id?'Editar':'Novo'} cliente</h2>
@@ -358,19 +389,26 @@ const A = {
     $('#cart').innerHTML = cartHTML(draft.items.reduce((t,i)=>t+i.qty*i.price,0)); buzz();
   },
   inc: e => { draft.items[e.i].qty++; keepCart(); },
+  del: e => { const el = document.querySelector(`.item[data-row="${e.i}"]`); const rm = () => { draft.items.splice(e.i,1); keepCart(); }; if (el){ el.classList.add('gone'); setTimeout(rm, 240); } else rm(); buzz(); },
+  paidnow: () => { draft.paidNow = $('#ns-paid').checked; $('#payBox').classList.toggle('open', draft.paidNow); $('#dueBox').classList.toggle('open', !draft.paidNow); },
+  setpay: e => { draft.payMethod = e.k; document.querySelectorAll('.pay button').forEach(b => b.classList.toggle('on', b.dataset.k===e.k)); buzz(); },
+  dueplus: e => { draft.due = addDays(today(), +e.n); $('#ns-due').value = draft.due; $('#dueTxt').textContent = dueLabel(draft.due); buzz(); },
+  paysale: e => { const s = db.sales.find(x => x.id===e.id); s.paid = true; s.paidAt = today(); s.payMethod = e.k; save(); closeSheet(); render(); confetti(); buzz(); toast('Pagamento registrado'); },
   dec: e => { if (--draft.items[e.i].qty <= 0) draft.items.splice(e.i,1); keepCart(); },
   savesale: () => {
     draft.clientId = $('#ns-client').value; draft.due = $('#ns-due').value; draft.paidNow = $('#ns-paid').checked;
     if (!draft.clientId) return toast('Escolha o cliente');
     if (!draft.items.length) return toast('Adicione pelo menos um item');
-    if (!draft.due) return toast('Escolha o dia do pagamento');
+    if (draft.paidNow && !draft.payMethod) return toast('Escolha como foi pago: Pix, cartão ou dinheiro');
+    if (!draft.paidNow && !draft.due) return toast('Escolha o dia do pagamento');
     const total = draft.items.reduce((t,i) => t + i.qty*i.price, 0);
-    db.sales.push({id:uid(), clientId:draft.clientId, date:today(), due:draft.due, items:draft.items.map(({name,qty,price,pid}) => ({name,qty,price,pid})), total, paid:draft.paidNow, paidAt:draft.paidNow?today():null});
+    db.sales.push({id:uid(), clientId:draft.clientId, date:today(), due:draft.due, items:draft.items.map(({name,qty,price,pid}) => ({name,qty,price,pid})), total, paid:draft.paidNow, paidAt:draft.paidNow?today():null, payMethod:draft.paidNow?draft.payMethod:null});
     draft.items.forEach(i => { const p = db.products.find(x => x.id===i.pid); if (p && p.stock!==null) p.stock = Math.max(0, p.stock - i.qty); });
-    draft = {clientId:'', items:[], due:addDays(today(),30), paidNow:false};
-    save(); go('receivable'); toast('Serviço salvo'); buzz();
+    const wasPaid = draft.paidNow;
+    draft = {clientId:'', items:[], due:addDays(today(),30), paidNow:false, payMethod:''};
+    save(); go('receivable'); if (wasPaid) confetti(); toast('Serviço salvo'); buzz();
   },
-  pay: e => { const s = db.sales.find(x => x.id===e.id); s.paid = true; s.paidAt = today(); save(); closeSheet(); render(); confetti(); buzz(); toast('Pagamento registrado'); },
+  pay: e => sheet(`<h2>Como o cliente pagou?</h2><div class="pay">${Object.entries(PAY).map(([k,[l,ic]]) => `<button data-act="paysale" data-id="${e.id}" data-k="${k}">${icon(ic)}${l}</button>`).join('')}</div>`),
   wa: e => { const s = db.sales.find(x => x.id===e.id); if (!(clientOf(s.clientId)||{}).phone) return toast('Esse cliente está sem telefone. Edite o cadastro.'); window.open(waLink(s), '_blank', 'noopener'); },
   newprod: () => productForm(),
   editprod: e => productForm(db.products.find(p => p.id===e.id)),
@@ -390,13 +428,14 @@ function keepCart(){ $('#cart').innerHTML = cartHTML(draft.items.reduce((t,i)=>t
 document.addEventListener('click', ev => {
   const t = ev.target.closest('[data-act],[data-tab]'); if (!t) return;
   if (t.dataset.tab) return go(t.dataset.tab);
-  if (t.tagName==='INPUT') return;
+  if (t.tagName==='INPUT' && t.type!=='checkbox') return;
   A[t.dataset.act]?.(t.dataset);
 });
 document.addEventListener('input', ev => {
   const t = ev.target;
   if (t.id==='q') $('#clist').innerHTML = clientRows(t.value);
   if (t.id==='pq') $('#plist').innerHTML = productRows(t.value);
+  if (t.id==='ns-due' && t.value){ draft.due = t.value; $('#dueTxt').textContent = dueLabel(t.value); }
   if (t.dataset?.act==='price'){ draft.items[t.dataset.i].price = +t.value || 0; const tot = $('.total .num'); if (tot) tot.textContent = brl(draft.items.reduce((s,i)=>s+i.qty*i.price,0)); }
 });
 document.addEventListener('keydown', ev => { if (ev.key==='Escape') closeSheet(); });
@@ -404,7 +443,7 @@ document.addEventListener('keydown', ev => { if (ev.key==='Escape') closeSheet()
 /* ---------- Login (Supabase Auth) ---------- */
 function lockScreen(mode='in', msg=''){
   const up = mode==='up';
-  document.body.innerHTML = `<div class="login"><div class="glass"><div class="logo" style="margin:0 auto 16px;width:64px;height:64px">${icon('tire')}</div>
+  document.body.innerHTML = `<div class="login"><div class="glass"><div class="logo" style="margin:0 auto 16px;width:64px;height:64px">${icon('wheel')}</div>
     <h1 style="text-align:center;margin:0 0 4px;font-size:22px">Borracharia Silva Campos</h1>
     <p class="sub" style="text-align:center">${up?'Crie o acesso do dono da borracharia.':'Entre com seu e-mail e senha.'}</p>
     <div class="field"><label for="em">E-mail</label><input class="input" id="em" type="email" autocomplete="username" inputmode="email"></div>
@@ -432,7 +471,7 @@ function lockScreen(mode='in', msg=''){
 }
 
 function boot(){
-  document.body.innerHTML = `<div id="app"><header class="top"><div class="brand"><div class="logo">${icon('tire')}</div><div><h1>Borracharia Silva Campos</h1><small id="sync">Fiado digital</small></div></div>
+  document.body.innerHTML = `<div id="app"><header class="top"><div class="brand"><div class="logo">${icon('wheel')}</div><div><h1>Borracharia Silva Campos</h1><small id="sync">Fiado digital</small></div></div>
     <button class="btn sm ghost" id="lockbtn" aria-label="Sair">${icon('lock')}</button></header><main id="main"></main></div>
     <nav class="bottom" aria-label="Navegação"><div class="bar">
       <button data-tab="home">${icon('home')}Início</button>
