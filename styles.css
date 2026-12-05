@@ -209,7 +209,7 @@ nav.bottom .fab::after{display:none}
 @keyframes fall{to{transform:translateY(105dvh) rotate(540deg);opacity:.9}}
 .login{min-height:100dvh;display:grid;place-items:center;padding:24px}
 .login .glass{width:100%;max-width:380px;padding:28px}
-.login .logo{width:72px;height:72px}.login .logo .icon{width:48px;height:48px}
+.login .logo{width:68px;height:68px}.login .logo .icon{width:44px;height:44px}
 .login h1{font-family:var(--display);font-size:32px;line-height:1}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
@@ -288,7 +288,7 @@ body::after{content:"";position:fixed;inset:-20%;z-index:-2;pointer-events:none;
 #splash.out{opacity:0;visibility:hidden;transform:scale(1.04)}
 #splash>*{position:relative}
 .sp-logo{width:104px;height:104px;border-radius:50%;background:var(--red);display:grid;place-items:center;color:#fff;box-shadow:inset 0 0 0 5px #0D0D0E,0 0 0 3px var(--red);animation:sp-in .7s var(--spring) both}
-.sp-logo .icon{width:68px;height:68px;stroke-width:1.4;animation:sp-spin 1.5s cubic-bezier(.6,.05,.3,1) infinite}
+.sp-logo .icon{width:68px;height:68px;stroke-width:1.5;animation:sp-spin 1.5s cubic-bezier(.6,.05,.3,1) infinite}
 @keyframes sp-spin{to{transform:rotate(360deg)}}
 @keyframes sp-in{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
 .sp-name{margin-top:18px;font-family:var(--display);font-style:italic;font-weight:700;font-size:clamp(30px,8vw,42px);line-height:1;animation:rise .6s var(--ease) .2s both}
@@ -374,3 +374,23 @@ body.side-min{--side-w:76px}
 
 nav.bottom .side-search{display:none}
 @media (min-width:1024px){nav.bottom .side-search{display:flex}}
+
+/* ===== abertura: roda vai pro canto e a onda revela o sistema ===== */
+#splash.again{animation:bgin .4s ease-out both}
+#splash.again::before{animation:fade .9s both}
+@keyframes bgin{from{background-color:rgba(13,13,14,0)}}
+#splash.waving{pointer-events:none;background:radial-gradient(circle at var(--x) var(--y),
+  transparent calc(var(--r) - 50px),
+  rgba(255,90,79,.16) calc(var(--r) - 42px),
+  transparent calc(var(--r) - 33px),
+  transparent calc(var(--r) - 1px),
+  rgba(255,120,110,.95) var(--r),
+  rgba(225,38,30,.6) calc(var(--r) + 8px),
+  rgba(110,12,8,.62) calc(var(--r) + 36px),
+  rgba(13,13,14,.95) calc(var(--r) + 96px),
+  #0D0D0E calc(var(--r) + 160px))}
+body.intro .logo .icon{animation:none!important}
+#main.intro-in .view{animation:none}
+.spark .ln{animation-delay:calc(var(--wd,0ms) + .25s)}
+.donut,.prog i,.split-bar i,.empty .icon{animation-delay:var(--wd,0ms)}
+.ring circle.p{transition:stroke-dashoffset 1.4s var(--ease) var(--wd,0ms)}

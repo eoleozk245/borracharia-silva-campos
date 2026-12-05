@@ -66,7 +66,7 @@ const M = {
 };
 function cache(){ try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e){} }
 function readCache(){ try { return JSON.parse(localStorage.getItem(KEY)); } catch(e){ return null; } }
-function setStatus(k){ const t = {syncing:'Salvando…', ok:'Salvo na nuvem', off:'Sem conexão · sincroniza depois'}[k] || 'Fiado digital'; document.querySelectorAll('.syncs').forEach(el => el.textContent = t); const l = $('.logo'); if (l) l.classList.toggle('busy', k==='syncing'); }
+function setStatus(k){ const t = {syncing:'Salvando…', ok:'Salvo na nuvem', off:'Sem conexão · sincroniza depois'}[k] || 'Fiado digital'; document.querySelectorAll('.syncs').forEach(el => el.textContent = t); document.querySelectorAll('#root .logo').forEach(l => l.classList.toggle('busy', k==='syncing')); }
 
 let saveTimer = null, syncing = false, again = false;
 function save(){ db.pending = true; cache(); clearTimeout(saveTimer); saveTimer = setTimeout(sync, 300); }
@@ -123,14 +123,119 @@ function waLink(s){
   return `https://wa.me/${ph}?text=${encodeURIComponent(msg)}`;
 }
 
-/* ---------- Tela de carregamento ---------- */
-const T0 = performance.now();
-function hideSplash(){
-  const el = $('#splash'); if (!el || el.dataset.gone) return; el.dataset.gone = 1;
-  const wait = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : Math.max(0, 1100 - (performance.now() - T0));
-  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 600); }, wait);
+/* ---------- Abertura: roda no centro → voa pro canto → encaixa → onda revela o sistema ---------- */
+function bez(x1, y1, x2, y2){
+  const cx = 3*x1, bx = 3*(x2-x1) - cx, ax = 1 - cx - bx, cy = 3*y1, by = 3*(y2-y1) - cy, ay = 1 - cy - by;
+  const X = t => ((ax*t + bx)*t + cx)*t, Y = t => ((ay*t + by)*t + cy)*t, dX = t => (3*ax*t + 2*bx)*t + cx;
+  return x => {
+    if (x <= 0) return 0; if (x >= 1) return 1;
+    let t = x;
+    for (let i = 0; i < 8; i++){ const e = X(t) - x, d = dX(t); if (Math.abs(e) < 1e-5 || Math.abs(d) < 1e-6) break; t -= e / d; }
+    if (t < 0 || t > 1 || Math.abs(X(t) - x) > 1e-4){ let lo = 0, hi = 1; t = x; for (let i = 0; i < 40; i++){ X(t) < x ? lo = t : hi = t; t = (lo + hi) / 2; } }
+    return Y(t);
+  };
 }
-setTimeout(hideSplash, 6000);
+const EASE_FLY = bez(.6, 0, .35, 1), EASE_WAVE = bez(.42, .04, .18, 1);
+const reduceMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+let T0 = performance.now(), MIN_SPLASH = 850, introBusy = false, dataVer = 0, shownVer = -1;
+const splashMarkup = () => `<div class="sp-logo">${icon('wheel')}</div><div class="sp-name">Borracharia Silva Campos</div><div class="sp-sub">Fiado digital</div><div class="sp-bar"><i></i></div>`;
+
+function hideSplash(){
+  const el = $('#splash'); if (!el || el.dataset.gone) return;
+  el.dataset.gone = 1; introBusy = true;
+  const wait = reduceMotion() ? 0 : Math.max(0, MIN_SPLASH - (performance.now() - T0));
+  setTimeout(() => { try { intro(el); } catch(e){ console.warn('abertura', e); fadeSplash(el); } }, wait);
+  setTimeout(() => { if (el.isConnected){ el.remove(); endIntro(); } }, wait + 5000);
+}
+{ const first = $('#splash'); setTimeout(() => { if (first && $('#splash') === first) hideSplash(); }, 6000); }
+function fadeSplash(el){ el.classList.add('out'); setTimeout(() => { if (el.isConnected){ el.remove(); endIntro(); } }, 600); }
+function endIntro(){
+  introBusy = false; document.body.classList.remove('intro');
+  if ($('#main') && shownVer !== dataVer) render(true);
+}
+// depois do login: a roda do card vai pro meio da tela e fica girando enquanto carrega
+function showSplash(from){
+  if ($('#splash')) return;
+  const el = document.createElement('div'); el.id = 'splash'; el.className = 'again';
+  el.setAttribute('role', 'status'); el.setAttribute('aria-label', 'Entrando');
+  el.innerHTML = splashMarkup(); document.body.append(el);
+  T0 = performance.now(); MIN_SPLASH = 900;
+  const lg = el.querySelector('.sp-logo');
+  if (from && lg.animate && !reduceMotion()){
+    lg.style.animation = 'none';
+    const a = from.getBoundingClientRect(), b = lg.getBoundingClientRect();
+    lg.animate([{translate:`${a.left + a.width/2 - b.left - b.width/2}px ${a.top + a.height/2 - b.top - b.height/2}px`, scale:String(a.width / b.width)},
+                {translate:'0px 0px', scale:'1'}], {duration:650, easing:'cubic-bezier(.22,1,.36,1)', fill:'backwards'});
+    from.style.visibility = 'hidden';
+  }
+  setTimeout(() => { if ($('#splash') === el) hideSplash(); }, 8000);
+}
+function intro(el){
+  const target = [...document.querySelectorAll('#root .logo')].find(x => x.getBoundingClientRect().width > 0 && getComputedStyle(x).visibility !== 'hidden');
+  const logo = el.querySelector('.sp-logo'), wheel = logo && logo.querySelector('.icon');
+  if (reduceMotion() || !target || !wheel || !logo.animate || !window.CSS?.supports?.('translate', '1px 1px')) return fadeSplash(el);
+  document.body.classList.add('intro');
+  // monta o sistema por baixo da cortina agora (ela ainda tapa tudo), pra roda voar sem engasgar
+  const m = $('#main'); if (m){ m.className = 'intro-in'; render(); }
+  logo.getAnimations().forEach(x => x.cancel()); logo.style.animation = 'none';
+  const a = logo.getBoundingClientRect(), b = target.getBoundingClientRect();
+  const dx = b.left + b.width/2 - (a.left + a.width/2), dy = b.top + b.height/2 - (a.top + a.height/2), s = b.width / a.width;
+  const FLY = Math.round(Math.min(950, Math.max(640, Math.hypot(dx, dy) * 1.35))), LAND = Math.round(FLY * .95);
+  const cx = b.left + b.width/2, cy = b.top + b.height/2, r0 = b.width/2 + 4, W = innerWidth, H = innerHeight;
+  const R = Math.max(Math.hypot(cx, cy), Math.hypot(W - cx, cy), Math.hypot(cx, H - cy), Math.hypot(W - cx, H - cy)) + 170;
+  const D = Math.round(Math.min(1500, Math.max(980, R * .85)));
+  const t0 = performance.now();
+  scheduleReveal(cx, cy, r0, R, D, LAND);
+  // 1. o nome, a barrinha e o brilho somem
+  el.classList.remove('again'); el.classList.add('flying');
+  try { el.animate([{opacity:1}, {opacity:0}], {duration:320, easing:'ease-out', pseudoElement:'::before', fill:'forwards'}); } catch(e){}
+  el.querySelectorAll('.sp-name,.sp-sub,.sp-bar').forEach((n, i) => n.animate([{opacity:1, transform:'none'}, {opacity:0, transform:'translateY(12px)'}], {duration:260, delay:i*45, easing:'cubic-bezier(.4,0,1,1)', fill:'forwards'}));
+  // 2. a roda vai perdendo velocidade e para em pé, do jeito que fica no canto
+  let cur = 0; const mt = getComputedStyle(wheel).transform.match(/matrix\(([^)]+)\)/);
+  if (mt){ const [ma, mb] = mt[1].split(',').map(parseFloat); cur = (Math.atan2(mb, ma) * 180 / Math.PI + 360) % 360; }
+  wheel.style.animation = 'none';
+  wheel.animate([{transform:`rotate(${cur}deg)`}, {transform:`rotate(${Math.ceil((cur + 600) / 360) * 360}deg)`}], {duration:LAND, easing:'cubic-bezier(.15,.55,.25,1)', fill:'forwards'});
+  // 3. voa em arco: sobe primeiro e desliza de lado pro lugar dela
+  const k = [];
+  for (let i = 0; i <= 32; i++){ const u = i / 32, p = EASE_FLY(u), q = 1 - p;
+    k.push({translate:`${(2*q*p*dx*.08 + p*p*dx).toFixed(2)}px ${(2*q*p*dy + p*p*dy).toFixed(2)}px`, offset:u}); }
+  logo.animate(k, {duration:FLY, easing:'linear', fill:'forwards'});
+  logo.animate([{scale:'1', boxShadow:'inset 0 0 0 5px #0D0D0E, 0 0 0 3px #D9251D'}, {scale:String(s), boxShadow:`inset 0 0 0 ${(3/s).toFixed(2)}px #0D0D0E, 0 0 0 ${(2/s).toFixed(2)}px #D9251D`}],
+               {duration:FLY, easing:'cubic-bezier(.55,0,.25,1)', fill:'forwards'});
+  // 4. encaixou: a onda sai dela
+  setTimeout(() => { try { land(el, target, {cx, cy, r0, R, D, at:t0 + LAND}); } catch(e){ console.warn('onda', e); el.remove(); endIntro(); } }, LAND);
+}
+function land(el, target, w){
+  el.style.setProperty('--x', w.cx + 'px'); el.style.setProperty('--y', w.cy + 'px'); el.style.setProperty('--r', w.r0 + 'px');
+  el.classList.add('waving');
+  [...el.children].forEach(n => n.remove());
+  target.animate([{transform:'scale(1)'}, {transform:'scale(.86)', offset:.3}, {transform:'scale(1.06)', offset:.65}, {transform:'scale(1)'}], {duration:440, easing:'ease-out'});
+  if (navigator.userActivation?.hasBeenActive) buzz();
+  const f = now => {
+    const u = Math.min(Math.max((now - w.at) / w.D, 0), 1);
+    el.style.setProperty('--r', (w.r0 + (w.R - w.r0) * EASE_WAVE(u)).toFixed(1) + 'px');
+    if (u < 1) requestAnimationFrame(f); else if (el.isConnected){ el.remove(); endIntro(); }
+  };
+  requestAnimationFrame(f);
+}
+// cada bloco aparece no instante em que a onda passa por ele (tempos contados a partir de agora)
+function scheduleReveal(cx, cy, r0, R, D, offset){
+  const m = $('#main');
+  const box = m ? $('#main .view') : $('#root .login .glass'), units = [];
+  if (box) [...box.children].forEach(ch => ch.matches('.stagger,.list,.grid2,.chips') ? units.push(...ch.children) : units.push(ch));
+  units.push(...document.querySelectorAll('#root .brand > :not(.logo), header.top .hbtns > *, nav.bottom .bar > button, nav.bottom .side-search, nav.bottom .side-foot > button, #collapse'));
+  const arrive = d => { const p = Math.min(Math.max((d - r0) / (R - r0), 0), 1); let lo = 0, hi = 1;
+    for (let i = 0; i < 24; i++){ const mid = (lo + hi) / 2; EASE_WAVE(mid) < p ? lo = mid : hi = mid; } return Math.round(hi * D); };
+  const side = innerWidth >= 1024;
+  units.forEach(u => {
+    if (u.classList.contains('logo')) return;
+    const r = u.getBoundingClientRect(); if (!r.width || r.top > innerHeight || r.bottom < 0) return;
+    const t = offset + arrive(Math.hypot(Math.max(r.left - cx, 0, cx - r.right), Math.max(r.top - cy, 0, cy - r.bottom)));
+    u.style.setProperty('--wd', t + 'ms'); u.dataset.wd = t;
+    const from = u.closest('.brand') || (side && u.closest('nav.bottom')) ? 'translateX(-14px)' : 'translateY(18px) scale(.97)';
+    u.animate([{opacity:0, transform:from}, {opacity:1, transform:'none'}], {duration:700, delay:t, easing:'cubic-bezier(.22,1,.36,1)', fill:'backwards'});
+  });
+}
 
 /* ---------- Estado de UI ---------- */
 let tab = 'home';
@@ -157,7 +262,7 @@ function home(){
   db.sales.filter(s => s.paid && s.paidAt).forEach(s => { const m = ms.find(x => x.key===monthKey(s.paidAt)); if (m) m.v += s.total; });
   const max = Math.max(...ms.map(m => m.v), 1);
   const bars = ms.map((m,i) => { const h = Math.max(m.v/max*110, m.v?4:0), x = 14+i*52;
-    return `<g><rect class="bar" style="animation-delay:${i*70}ms" x="${x}" y="${130-h}" width="36" height="${h}" rx="9" fill="url(#g)"/>
+    return `<g><rect class="bar" style="animation-delay:calc(var(--wd,0ms) + ${i*70}ms)" x="${x}" y="${130-h}" width="36" height="${h}" rx="9" fill="url(#g)"/>
       <text x="${x+18}" y="${124-h}" text-anchor="middle" fill="#F5F5F7" font-size="10" font-weight="700">${m.v?Math.round(m.v):''}</text>
       <text x="${x+18}" y="148" text-anchor="middle" fill="#A8A8B3" font-size="11">${m.label}</text></g>`; }).join('');
 
@@ -184,7 +289,7 @@ function home(){
   // próximos 7 dias
   const wk = []; for (let k=0;k<7;k++){ const d = addDays(today(), k), dt = new Date(d+'T12:00:00'); wk.push({d, n:dt.getDate(), w:['D','S','T','Q','Q','S','S'][dt.getDay()], v:sum(open.filter(s => s.due===d))}); }
   const wmax = Math.max(...wk.map(x => x.v), 1);
-  const week = wk.map((x,i) => `<div class="day ${i===0?'now':''}"><div class="amt num">${x.v ? Math.round(x.v) : ''}</div><div class="col"><i style="height:${x.v ? Math.max(x.v/wmax*100,8) : 3}%;animation-delay:${i*60}ms"></i></div><div class="w">${x.w}</div><div class="n num">${x.n}</div></div>`).join('');
+  const week = wk.map((x,i) => `<div class="day ${i===0?'now':''}"><div class="amt num">${x.v ? Math.round(x.v) : ''}</div><div class="col"><i style="height:${x.v ? Math.max(x.v/wmax*100,8) : 3}%;animation-delay:calc(var(--wd,0ms) + ${i*60}ms)"></i></div><div class="w">${x.w}</div><div class="n num">${x.n}</div></div>`).join('');
   return `<div class="view">
   <div class="hello"><div class="hi">${hello}!</div><div class="sum">${say}</div></div>
   <div class="grid2 wide stagger">
@@ -223,7 +328,7 @@ function home(){
   </div>
 
   <h2>Mais vendidos</h2>
-  <div class="glass card">${top.length ? top.map(([n,q],i) => `<div class="hbar"><div class="t"><span>${esc(n)}</span><b class="num">${q}</b></div><div class="track"><div class="fill" style="width:${q/tmax*100}%;animation-delay:${i*90}ms"></div></div></div>`).join('') : '<div class="sub">Os mais vendidos aparecem aqui depois dos primeiros serviços.</div>'}</div>
+  <div class="glass card">${top.length ? top.map(([n,q],i) => `<div class="hbar"><div class="t"><span>${esc(n)}</span><b class="num">${q}</b></div><div class="track"><div class="fill" style="width:${q/tmax*100}%;animation-delay:calc(var(--wd,0ms) + ${i*90}ms)"></div></div></div>`).join('') : '<div class="sub">Os mais vendidos aparecem aqui depois dos primeiros serviços.</div>'}</div>
 
   ${lowStock.length ? `<h2>Estoque baixo</h2><div class="glass card">${lowStock.map(p => `<div class="row" style="padding:8px 0">${icon('alert')}<span class="grow">${esc(p.name)}</span><span class="badge low">${p.stock} un.</span></div>`).join('')}</div>` : ''}
   </div>`;
@@ -334,20 +439,22 @@ function stock(){
 }
 
 /* ---------- Render, nav e animações ---------- */
-function render(){
+function render(quiet){
+  const m = $('#main'); if (!m) return;
   const late = unpaid().filter(s => status(s)==='late').length;
-  $('#main').innerHTML = views[tab]();
+  m.innerHTML = views[tab](); shownVer = dataVer;
   document.querySelectorAll('nav.bottom [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab===tab));
-  const dot = $('#dot'); dot.hidden = !late; dot.textContent = late;
+  const dot = $('#dot'); if (dot){ dot.hidden = !late; dot.textContent = late; }
+  if (quiet && m.getAnimations) m.getAnimations({subtree:true}).forEach(a => { try { a.finish(); } catch(e){} });
   requestAnimationFrame(() => {
-    document.querySelectorAll('[data-count]').forEach(el => countUp(el, +el.dataset.count));
-    document.querySelectorAll('circle.p').forEach(c => c.style.strokeDashoffset = c.dataset.offset);
+    m.querySelectorAll('[data-count]').forEach(el => quiet ? el.textContent = brl(+el.dataset.count) : countUp(el, +el.dataset.count));
+    m.querySelectorAll('circle.p').forEach(c => { if (quiet) c.style.transition = 'none'; c.style.strokeDashoffset = c.dataset.offset; });
   });
 }
 function countUp(el, to){
-  if (matchMedia('(prefers-reduced-motion:reduce)').matches || !to){ el.textContent = brl(to); return; }
-  const t0 = performance.now();
-  (function f(t){ const p = Math.min((t-t0)/800,1), e = 1-Math.pow(1-p,3); el.textContent = brl(to*e); if (p<1) requestAnimationFrame(f); })(t0);
+  if (reduceMotion() || !to){ el.textContent = brl(to); return; }
+  const t0 = performance.now() + +(el.closest('[data-wd]')?.dataset.wd || 0);
+  (function f(t){ const p = Math.min(Math.max((t - t0) / 900, 0), 1), e = 1 - Math.pow(1 - p, 3); el.textContent = brl(to*e); if (p < 1) requestAnimationFrame(f); })(performance.now());
 }
 const ORDER = ['home','clients','newsale','receivable','stock'];
 function go(t){
@@ -358,7 +465,7 @@ function go(t){
   m.className = 'out' + (left ? ' dir-l' : '');
   setTimeout(swap, 150);
 }
-function spinLogo(){ const l = $('.logo'); if (!l) return; l.classList.remove('spin'); void l.offsetWidth; l.classList.add('spin'); }
+function spinLogo(){ document.querySelectorAll('#root .logo').forEach(l => { l.classList.remove('spin'); void l.offsetWidth; l.classList.add('spin'); }); }
 
 function toast(m){ const t = document.createElement('div'); t.className='toast'; t.setAttribute('role','status'); t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 2800); }
 function buzz(){ try{ navigator.vibrate?.(30); }catch(e){} }
@@ -536,7 +643,7 @@ document.addEventListener('pointermove', ev => {
 /* ---------- Login (Supabase Auth) ---------- */
 function lockScreen(mode='in', msg=''){
   const up = mode==='up';
-  $('#root').innerHTML = `<div class="login"><div class="glass"><div class="logo" style="margin:0 auto 16px;width:64px;height:64px">${icon('wheel')}</div>
+  $('#root').innerHTML = `<div class="login"><div class="glass"><div class="logo" style="margin:0 auto 16px">${icon('wheel')}</div>
     <h1 style="text-align:center;margin:0 0 6px;font-style:italic">Borracharia Silva Campos</h1>
     <p class="sub" style="text-align:center">${up?'Crie o acesso do dono da borracharia.':'Entre com seu e-mail e senha.'}</p>
     <div class="field"><label for="em">E-mail</label><input class="input" id="em" type="email" autocomplete="username" inputmode="email"></div>
@@ -555,7 +662,7 @@ function lockScreen(mode='in', msg=''){
       const m = r.error.message || '';
       return say(/invalid login/i.test(m) ? 'E-mail ou senha errados.' : /already registered/i.test(m) ? 'Esse e-mail já tem acesso. Toque em "Já tenho acesso".' : /rate limit/i.test(m) ? 'Muitas tentativas. Espera um pouco e tenta de novo.' : /not confirmed/i.test(m) ? 'Falta confirmar o e-mail. Abre o e-mail que enviamos e toca no link.' : 'Não deu certo: ' + m);
     }
-    if (r.data.session) return start();
+    if (r.data.session){ showSplash($('#root .login .logo')); return setTimeout(start, 420); }
     lockScreen('in', '✓ Enviamos um e-mail de confirmação. Confirma e depois entra aqui.');
   };
   $('#go').onclick = submit; $('#sw').onclick = () => lockScreen(up ? 'in' : 'up');
@@ -587,14 +694,15 @@ function boot(){
 async function start(){
   const {data:{session}} = await sb.auth.getSession();
   if (!session) return lockScreen();
-  const c = readCache();
+  const c = readCache(), cached = !!(c && c.uid === session.user.id);
   db.uid = session.user.id;
-  if (c && c.uid === db.uid) db = Object.assign(db, c, {uid:db.uid});
+  if (cached) db = Object.assign(db, c, {uid:db.uid});
   boot(); setStatus('syncing');
-  if (c && c.uid === db.uid) hideSplash();
+  if (cached) hideSplash();
   try {
     if (db.pending) await sync();
-    await loadRemote(); setStatus('ok'); render();
+    await loadRemote(); dataVer++; setStatus('ok');
+    if (!introBusy) render(true);
     if (db.pending) sync();
   } catch(e){ console.warn(e); setStatus('off'); }
   hideSplash();
