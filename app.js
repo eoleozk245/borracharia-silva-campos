@@ -21,6 +21,7 @@ const I = {
   pix:'<path d="M12 3l4 4-4 4-4-4zM12 13l4 4-4 4-4-4z"/><path d="M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',
   card:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/>',
   cash:'<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.8"/><path d="M6 9.5v.1M18 14.5v.1"/>',
+  chev:'<path d="M15 5l-7 7 7 7"/>',
   cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'
 };
 const icon = (n, c='') => `<svg class="icon ${c}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
@@ -65,7 +66,7 @@ const M = {
 };
 function cache(){ try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e){} }
 function readCache(){ try { return JSON.parse(localStorage.getItem(KEY)); } catch(e){ return null; } }
-function setStatus(k){ const el = $('#sync'); if (el) el.textContent = {syncing:'Salvando…', ok:'Salvo na nuvem', off:'Sem conexão · sincroniza depois'}[k] || 'Fiado digital'; }
+function setStatus(k){ const t = {syncing:'Salvando…', ok:'Salvo na nuvem', off:'Sem conexão · sincroniza depois'}[k] || 'Fiado digital'; document.querySelectorAll('.syncs').forEach(el => el.textContent = t); const l = $('.logo'); if (l) l.classList.toggle('busy', k==='syncing'); }
 
 let saveTimer = null, syncing = false, again = false;
 function save(){ db.pending = true; cache(); clearTimeout(saveTimer); saveTimer = setTimeout(sync, 300); }
@@ -122,6 +123,15 @@ function waLink(s){
   return `https://wa.me/${ph}?text=${encodeURIComponent(msg)}`;
 }
 
+/* ---------- Tela de carregamento ---------- */
+const T0 = performance.now();
+function hideSplash(){
+  const el = $('#splash'); if (!el || el.dataset.gone) return; el.dataset.gone = 1;
+  const wait = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : Math.max(0, 1100 - (performance.now() - T0));
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 600); }, wait);
+}
+setTimeout(hideSplash, 6000);
+
 /* ---------- Estado de UI ---------- */
 let tab = 'home';
 let filter = 'all';
@@ -157,6 +167,11 @@ function home(){
   const top = Object.entries(tally).sort((a,b) => b[1]-a[1]).slice(0,5), tmax = top[0]?.[1] || 1;
 
   const row = s => saleCard(s, false);
+  const days30 = []; let cum30 = 0;
+  for (let k=29;k>=0;k--){ const d = addDays(today(), -k); cum30 += sum(db.sales.filter(x => x.paid && x.paidAt===d)); days30.push(cum30); }
+  const sp = days30.map((v,i) => [i/29*200, 44 - v/(cum30||1)*38]);
+  const spLine = sp.map((q,i) => (i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' ');
+  const spark = !cum30 ? '' : `<svg class="spark" viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="${spLine} L200 48 L0 48Z"/><path class="ln" pathLength="1" d="${spLine}"/></svg>`;
   const hr = new Date().getHours(), hello = hr<12 ? 'Bom dia' : hr<18 ? 'Boa tarde' : 'Boa noite';
   const future = open.filter(s => status(s)==='future');
   const say = !open.length ? 'Nenhum fiado em aberto. Tudo em dia.' :
@@ -173,7 +188,7 @@ function home(){
   return `<div class="view">
   <div class="hello"><div class="hi">${hello}!</div><div class="sum">${say}</div></div>
   <div class="grid2 wide stagger">
-    <div class="glass card stat hero"><div class="label">${icon('wallet')}Total a receber</div><div class="value num" data-count="${sum(open)}" data-money>${brl(0)}</div></div>
+    <div class="glass card stat hero">${spark}<div class="label">${icon('wallet')}Total a receber</div><div class="value num" data-count="${sum(open)}" data-money>${brl(0)}</div></div>
     <div class="glass card stat red ${late.length?'late':''}"><div class="label">${icon('alert')}Atrasado (${late.length})</div><div class="value num" data-count="${sum(late)}" data-money>${brl(0)}</div></div>
     <div class="glass card stat"><div class="label">${icon('clock')}Paga hoje (${tod.length})</div><div class="value num" data-count="${sum(tod)}" data-money>${brl(0)}</div></div>
     <div class="glass card stat"><div class="label">${icon('check')}Recebido no mês</div><div class="value num" data-count="${rec}" data-money>${brl(0)}</div></div>
@@ -223,7 +238,7 @@ function saleCard(s, withClient=true){
   return `<div class="glass ${st==='future'?'':'is-'+st}"><div class="row sale">
     <div class="avatar">${esc(c.name[0]||'?')}</div>
     <div class="grow"><div class="title">${esc(c.name)}</div><div class="sub">${esc(s.items.map(i=>`${i.qty}x ${i.name}`).join(', '))}</div>
-    <div class="sub">${s.paid ? 'Pago em '+fdate(s.paidAt||s.due) : 'Vence '+fdate(s.due)}</div></div>
+    <div class="sub">${s.paid ? 'Pago em '+fdate(s.paidAt||s.due) : 'Vence '+fdate(s.due)}</div>${s.paid ? '' : `<div class="prog" aria-hidden="true"><i style="width:${Math.round(Math.min(Math.max(diffDays(today(), s.date) / Math.max(diffDays(s.due, s.date),1), .04), 1)*100)}%"></i></div>`}</div>
     <div class="right"><div class="title num">${brl(s.total)}</div>${pm || badge}</div></div>
     ${s.paid ? '' : `<div class="actions"><button class="btn wa sm" data-act="wa" data-id="${s.id}">${icon('wa')}Cobrar</button><button class="btn primary sm" data-act="pay" data-id="${s.id}">${icon('check')}Marcar pago</button></div>`}
   </div>`;
@@ -363,10 +378,10 @@ function sheet(html){
   document.body.append(bg, sh);
 }
 function closeSheet(){
-  const els = document.querySelectorAll('.sheet:not(.bye),.sheet-bg:not(.bye)'); if (!els.length) return;
+  const els = document.querySelectorAll('.sheet:not(.bye),.sheet-bg:not(.bye),.pal:not(.bye)'); if (!els.length) return;
   els.forEach(e => { e.classList.add('bye'); e.removeAttribute('data-act'); setTimeout(() => e.remove(), 230); });
 }
-function hardClose(){ document.querySelectorAll('.sheet,.sheet-bg').forEach(e => e.remove()); }
+function hardClose(){ document.querySelectorAll('.sheet,.sheet-bg,.pal').forEach(e => e.remove()); }
 
 function clientForm(c={}){
   sheet(`<h2 style="margin-top:0">${c.id?'Editar':'Novo'} cliente</h2>
@@ -397,9 +412,46 @@ function clientSheet(id){
     <h2>Histórico</h2><div class="list">${sales.length ? sales.map(s => saleCard(s)).join('') : '<div class="sub">Sem serviços ainda.</div>'}</div>`);
 }
 
+/* ---------- Busca rápida (Ctrl+K) ---------- */
+function palette(){
+  hardClose();
+  const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.dataset.act = 'close';
+  const box = document.createElement('div'); box.className = 'pal'; box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-label','Busca rápida');
+  box.innerHTML = `<div class="search">${icon('search')}<input class="input" id="pal-q" placeholder="Ir para uma tela ou buscar cliente" aria-label="Busca rápida" autocomplete="off"></div><div class="pal-list" id="pal-list" role="listbox"></div><div class="hint pal-hint">↑ ↓ escolhe · Enter abre · Esc fecha</div>`;
+  document.body.append(bg, box);
+  const all = [
+    {t:'Início', s:'Resumo do dia', ic:'home', run:() => go('home')},
+    {t:'Novo serviço', s:'Lançar um fiado', ic:'plus', run:() => go('newsale')},
+    {t:'Clientes', s:'Lista de clientes', ic:'users', run:() => go('clients')},
+    {t:'A receber', s:'Quem deve e quando paga', ic:'wallet', run:() => go('receivable')},
+    {t:'Estoque', s:'Produtos e serviços', ic:'box', run:() => go('stock')},
+    {t:'Novo cliente', s:'Cadastrar', ic:'plus', run:() => clientForm()},
+    ...db.clients.map(c => ({t:c.name, s:[c.vehicle, c.plate].filter(Boolean).join(' · ') || 'Cliente', ic:'users', run:() => clientSheet(c.id)}))
+  ];
+  let sel = 0, shown = [];
+  const draw = () => {
+    const q = $('#pal-q').value.toLowerCase().trim();
+    shown = all.filter(x => !q || (x.t+' '+x.s).toLowerCase().includes(q)).slice(0, 8);
+    sel = Math.min(sel, Math.max(shown.length-1, 0));
+    $('#pal-list').innerHTML = shown.length ? shown.map((x,i) => `<button class="pal-i ${i===sel?'on':''}" data-pi="${i}" role="option" aria-selected="${i===sel}">${icon(x.ic)}<span class="grow"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span></button>`).join('') : '<div class="sub" style="padding:18px 8px">Nada encontrado.</div>';
+  };
+  const run = i => { const x = shown[i]; if (!x) return; hardClose(); x.run(); };
+  $('#pal-q').addEventListener('input', () => { sel = 0; draw(); });
+  box.addEventListener('keydown', e => {
+    if (e.key==='ArrowDown'){ e.preventDefault(); sel = Math.min(sel+1, shown.length-1); draw(); }
+    else if (e.key==='ArrowUp'){ e.preventDefault(); sel = Math.max(sel-1, 0); draw(); }
+    else if (e.key==='Enter'){ e.preventDefault(); run(sel); }
+  });
+  $('#pal-list').addEventListener('click', e => { const b = e.target.closest('[data-pi]'); if (b) run(+b.dataset.pi); });
+  draw(); $('#pal-q').focus();
+}
+
 /* ---------- Ações (delegação de eventos) ---------- */
 const A = {
   close: closeSheet,
+  palette: () => palette(),
+  collapse: () => toggleSide(),
+  logout: async () => { if (db.pending) await sync(); await sb.auth.signOut(); try { localStorage.removeItem(KEY); } catch(e){} location.reload(); },
   filter: e => { filter = e.k; render(); },
   cat: e => { cat = e.k; render(); },
   newclient: () => clientForm(),
@@ -469,12 +521,22 @@ document.addEventListener('input', ev => {
   if (t.id==='ns-due' && t.value){ draft.due = t.value; $('#dueTxt').textContent = dueLabel(t.value); }
   if (t.dataset?.act==='price'){ draft.items[t.dataset.i].price = +t.value || 0; const tot = $('.total .num'); const v = updTotal(); if (tot) tot.textContent = v; }
 });
-document.addEventListener('keydown', ev => { if (ev.key==='Escape') closeSheet(); });
+document.addEventListener('keydown', ev => {
+  if (ev.key==='Escape') closeSheet();
+  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '');
+  if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase()==='k' && $('#app')){ ev.preventDefault(); palette(); }
+  else if (!typing && ev.key==='[' && $('#app')) toggleSide();
+  else if (!typing && ev.key==='/' && $('#app')){ ev.preventDefault(); palette(); }
+});
+document.addEventListener('pointermove', ev => {
+  const g = ev.target.closest && ev.target.closest('.glass'); if (!g) return;
+  const r = g.getBoundingClientRect(); g.style.setProperty('--mx', (ev.clientX - r.left) + 'px'); g.style.setProperty('--my', (ev.clientY - r.top) + 'px');
+}, {passive:true});
 
 /* ---------- Login (Supabase Auth) ---------- */
 function lockScreen(mode='in', msg=''){
   const up = mode==='up';
-  document.body.innerHTML = `<div class="login"><div class="glass"><div class="logo" style="margin:0 auto 16px;width:64px;height:64px">${icon('wheel')}</div>
+  $('#root').innerHTML = `<div class="login"><div class="glass"><div class="logo" style="margin:0 auto 16px;width:64px;height:64px">${icon('wheel')}</div>
     <h1 style="text-align:center;margin:0 0 6px;font-style:italic">Borracharia Silva Campos</h1>
     <p class="sub" style="text-align:center">${up?'Crie o acesso do dono da borracharia.':'Entre com seu e-mail e senha.'}</p>
     <div class="field"><label for="em">E-mail</label><input class="input" id="em" type="email" autocomplete="username" inputmode="email"></div>
@@ -499,19 +561,27 @@ function lockScreen(mode='in', msg=''){
   $('#go').onclick = submit; $('#sw').onclick = () => lockScreen(up ? 'in' : 'up');
   $('#pw').addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
   $('#em').addEventListener('keydown', e => { if (e.key === 'Enter') $('#pw').focus(); });
+  hideSplash();
 }
 
+function applySide(){ let m = '0'; try { m = localStorage.getItem('bsc_side') || '0'; } catch(e){} document.body.classList.toggle('side-min', m==='1'); const c = $('#collapse'); if (c) c.setAttribute('aria-expanded', m==='1' ? 'false' : 'true'); }
+function toggleSide(){ const min = !document.body.classList.contains('side-min'); try { localStorage.setItem('bsc_side', min ? '1' : '0'); } catch(e){} applySide(); }
 function boot(){
-  document.body.innerHTML = `<div id="app"><header class="top"><div class="brand"><div class="logo">${icon('wheel')}</div><div><h1>Borracharia Silva Campos</h1><small id="sync">Fiado digital</small></div></div>
-    <button class="btn sm ghost" id="lockbtn" aria-label="Sair">${icon('lock')}</button></header><main id="main"></main></div>
-    <nav class="bottom" aria-label="Navegação"><div class="bar">
-      <button data-tab="home">${icon('home')}Início</button>
-      <button data-tab="clients">${icon('users')}Clientes</button>
-      <button data-tab="newsale" class="fab" aria-label="Novo serviço">${icon('plus')}</button>
-      <button data-tab="receivable">${icon('wallet')}A receber<span class="dot" id="dot" hidden></span></button>
-      <button data-tab="stock">${icon('box')}Estoque</button></div></nav>`;
-  $('#lockbtn').onclick = async () => { if (db.pending) await sync(); await sb.auth.signOut(); try { localStorage.removeItem(KEY); } catch(e){} location.reload(); };
-  render();
+  $('#root').innerHTML = `<div id="app"><header class="top"><div class="brand"><div class="logo">${icon('wheel')}</div><div><h1>Borracharia Silva Campos</h1><small class="syncs">Fiado digital</small></div></div>
+    <div class="hbtns"><button class="btn sm ghost" data-act="palette" aria-label="Buscar">${icon('search')}</button><button class="btn sm ghost" data-act="logout" aria-label="Sair">${icon('lock')}</button></div></header><main id="main"></main></div>
+    <nav class="bottom" aria-label="Navegação">
+      <div class="side-head"><div class="brand"><div class="logo">${icon('wheel')}</div><div class="bn"><h1>Silva Campos</h1><small class="syncs">Fiado digital</small></div></div>
+        <button id="collapse" data-act="collapse" aria-label="Recolher ou abrir o menu" aria-expanded="true" data-tip="Recolher menu">${icon('chev')}</button></div>
+      <button class="side-search" data-act="palette" data-tip="Buscar">${icon('search')}<span class="lb">Buscar</span><kbd>Ctrl K</kbd></button>
+      <div class="bar">
+        <button data-tab="home" data-tip="Início">${icon('home')}<span class="lb">Início</span></button>
+        <button data-tab="clients" data-tip="Clientes">${icon('users')}<span class="lb">Clientes</span></button>
+        <button data-tab="newsale" class="fab" aria-label="Novo serviço" data-tip="Novo serviço">${icon('plus')}<span class="lb">Novo serviço</span></button>
+        <button data-tab="receivable" data-tip="A receber">${icon('wallet')}<span class="lb">A receber</span><span class="dot" id="dot" hidden></span></button>
+        <button data-tab="stock" data-tip="Estoque">${icon('box')}<span class="lb">Estoque</span></button></div>
+      <div class="side-foot"><button data-act="logout" data-tip="Sair">${icon('lock')}<span class="lb">Sair da conta</span></button></div>
+    </nav>`;
+  applySide(); render();
 }
 
 async function start(){
@@ -521,11 +591,13 @@ async function start(){
   db.uid = session.user.id;
   if (c && c.uid === db.uid) db = Object.assign(db, c, {uid:db.uid});
   boot(); setStatus('syncing');
+  if (c && c.uid === db.uid) hideSplash();
   try {
     if (db.pending) await sync();
     await loadRemote(); setStatus('ok'); render();
     if (db.pending) sync();
   } catch(e){ console.warn(e); setStatus('off'); }
+  hideSplash();
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
