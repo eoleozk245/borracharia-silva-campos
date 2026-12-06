@@ -332,6 +332,57 @@ function shake(pattern){
   if (IOS){ iosTap(); for (let k = 1; k < Math.ceil(pattern.length / 2); k++) setTimeout(iosTap, k * 150); }
 }
 function stopShake(){ if (canShake()){ try { navigator.vibrate?.(0); } catch(e){} } }
+
+/* ---------- Sons: gerados na hora pelo navegador, sem arquivo de áudio ----------
+   Saem pelo volume de mídia do celular. Antes do primeiro toque na tela o navegador não deixa tocar nada. */
+let AC = null, OUT = null;
+function audio(){
+  if (AC) return AC.state === 'closed' ? null : AC;
+  const C = window.AudioContext || window.webkitAudioContext;
+  if (!C || !canShake()) return null;
+  try {
+    AC = new C();
+    const comp = AC.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 5;
+    OUT = AC.createGain(); OUT.connect(comp); comp.connect(AC.destination);
+  } catch(e){ AC = null; }
+  return AC;
+}
+// toca agora; se o áudio estava dormindo, acorda e só toca se acordar rápido (pra nunca sair som atrasado)
+function play(fn){
+  const a = audio(); if (!a) return;
+  if (a.state === 'running'){ try { fn(a, a.currentTime + 0.01); } catch(e){} return; }
+  const t0 = performance.now();
+  a.resume().then(() => { if (performance.now() - t0 < 350) try { fn(a, a.currentTime + 0.01); } catch(e){} }).catch(() => {});
+}
+function unlockAudio(){
+  const a = audio(); if (!a) return;
+  if (a.state !== 'running') a.resume().catch(() => {});
+  try { const b = a.createBuffer(1, 1, 22050), src = a.createBufferSource(); src.buffer = b; src.connect(a.destination); src.start(0); } catch(e){}   // destrava o som no iPhone
+}
+['click', 'touchend', 'keydown'].forEach(ev => addEventListener(ev, unlockAudio, {once:true, capture:true, passive:true}));
+function tone(a, f, t, dur, vol, type, f2){
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(OUT); o.start(t); o.stop(t + dur + 0.03);
+}
+const bell = (a, f, t, dur, vol) => { tone(a, f, t, dur, vol, 'triangle'); tone(a, f * 2, t, dur * .55, vol * .3); tone(a, f * 3.01, t, dur * .3, vol * .1); };
+function whoosh(a, t, dur, vol){
+  const n = Math.ceil(a.sampleRate * dur), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const src = a.createBufferSource(), bp = a.createBiquadFilter(), g = a.createGain();
+  src.buffer = b; bp.type = 'bandpass'; bp.Q.value = 1.2; bp.frequency.setValueAtTime(350, t); bp.frequency.exponentialRampToValueAtTime(2200, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * .75); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(bp); bp.connect(g); g.connect(OUT); src.start(t); src.stop(t + dur + 0.02);
+}
+const SND = {
+  // troca de aba: um toquezinho bem baixo, um pouco mais agudo indo pra frente e mais grave voltando
+  tab: dir => play((a, t) => tone(a, dir < 0 ? 640 : 780, t, .07, .03, 'triangle', dir < 0 ? 540 : 920)),
+  // alerta: vento enquanto a roda voa, pancada + "plim plim plom" quando ela bate no meio, e um lembrete no meio do alerta
+  fly: ms => play((a, t) => whoosh(a, t, ms / 1000, .06)),
+  hit: () => play((a, t) => { tone(a, 150, t, .34, .45, 'sine', 50); bell(a, 1046.5, t, .22, .2); bell(a, 1046.5, t + .22, .22, .2); bell(a, 784, t + .44, .8, .24); }),
+  mid: () => play((a, t) => { bell(a, 987.8, t, .3, .18); bell(a, 784, t + .34, .3, .18); bell(a, 987.8, t + .68, .6, .2); })
+};
 function waveTo(el, from, to, dur, ease, done){
   const t0 = performance.now(); let stop = false;
   const f = now => { if (stop) return; const u = Math.min((now - t0) / dur, 1);
@@ -369,12 +420,13 @@ function alarm(late){
   AL = {el, parts, tx, ty, R, src, fly:null, wave:null, timer:null, closing:false};
   pushOverlay();
   const calm = reduceMotion() || !el.animate || !src || !window.CSS?.supports?.('translate', '1px 1px');
-  if (calm){ el.classList.add('flat'); const sp = el.querySelector('.al-spot'); sp.classList.add('badge'); sp.innerHTML = icon('wheel'); el.animate?.([{opacity:0}, {opacity:1}], {duration:250}); shake([140, 80, 140, 80, 320]); alarmReady(9000); return; }
+  if (calm){ el.classList.add('flat'); const sp = el.querySelector('.al-spot'); sp.classList.add('badge'); sp.innerHTML = icon('wheel'); el.animate?.([{opacity:0}, {opacity:1}], {duration:250}); shake([140, 80, 140, 80, 320]); SND.hit(); alarmReady(9000); return; }
   parts.forEach(p => p.style.opacity = 0);
   const fly = document.createElement('div'); fly.className = 'al-fly'; fly.innerHTML = icon('wheel'); document.body.append(fly); AL.fly = fly;
   const a = src.getBoundingClientRect(), sx = a.left + a.width/2, sy = a.top + a.height/2, s0 = a.width / 104;
   src.style.visibility = 'hidden';
   const FLY = 720;
+  SND.fly(FLY);
   fly.animate(arc(sx, sy, tx, ty, .92, .08), {duration:FLY, easing:'linear', fill:'forwards'});
   fly.animate([{scale:String(s0), boxShadow:ringShadow(s0)}, {scale:'1', boxShadow:'inset 0 0 0 6px #0B0B0C, 0 0 0 4px #E5262D, 0 14px 40px -8px rgba(229,38,45,.6)'}], {duration:FLY, easing:'cubic-bezier(.5,0,.2,1)'});
   fly.querySelector('.icon').animate([{transform:'rotate(0deg)'}, {transform:'rotate(720deg)'}], {duration:FLY + 320, easing:'cubic-bezier(.3,.1,.2,1)'});
@@ -382,7 +434,7 @@ function alarm(late){
     if (!AL || AL.closing) return;
     // bateu no meio: treme, vibra e a onda vermelha sai dela
     fly.animate([{transform:'scale(1)'}, {transform:'scale(.86)', offset:.3}, {transform:'scale(1.1)', offset:.66}, {transform:'scale(1)'}], {duration:460, easing:'ease-out'});
-    shake([140, 80, 140, 80, 320]);
+    shake([140, 80, 140, 80, 320]); SND.hit();
     el.style.setProperty('--r', '52px'); el.classList.add('wave');
     setTimeout(() => fly.classList.add('white'), 120);
     AL.wave = waveTo(el, 52, R, 900, EASE_WAVE);
@@ -393,7 +445,7 @@ function alarmReady(ms){
   if (!reduceMotion()) AL.parts.forEach((p, i) => p.animate([{opacity:0, transform:'translateY(16px)'}, {opacity:1, transform:'none'}], {duration:500, delay:i*80, easing:'cubic-bezier(.22,1,.36,1)', fill:'forwards'}));
   AL.el.querySelector('.al-time i')?.animate([{transform:'scaleX(1)'}, {transform:'scaleX(0)'}], {duration:ms, easing:'linear', fill:'forwards'});
   AL.timer = setTimeout(() => closeAlarm(), ms + 300);
-  AL.buzzT = setTimeout(() => { if (AL && !AL.closing) shake([220, 120, 220, 120, 220]); }, ms / 2);
+  AL.buzzT = setTimeout(() => { if (AL && !AL.closing){ shake([220, 120, 220, 120, 220]); SND.mid(); } }, ms / 2);
   setTimeout(() => AL?.el.querySelector('.al-btns .btn')?.focus({preventScroll:true}), 200);
 }
 function closeAlarm(after, fromBack){
@@ -697,6 +749,7 @@ function go(t, how='push'){
   } catch(e){}
   const swap = () => { swapT = null; tab = t; cat = 'Todos'; document.body.dataset.view = t; render(); scrollTo({top:0}); spinLogo(); scene(t); enter(dir); };
   clearTimeout(swapT);
+  SND.tab(dir);
   if (reduceMotion()) return swap();
   leave(dir); swapT = setTimeout(swap, 150);
 }
