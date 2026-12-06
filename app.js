@@ -83,7 +83,7 @@ const SEED_PRODUCTS = [
 ].map(([name,category,price]) => ({id:uid(),name,category,price,stock:null,min:0}));
 
 const KEY = 'bsc_fiado_v2';
-let db = {clients:[], products:[], sales:[], settings:{goal:5000}, trash:{products:[]}, pending:false, uid:null};
+let db = {clients:[], products:[], sales:[], settings:{goal:5000}, trash:{products:[], clients:[]}, pending:false, uid:null};
 const snap = {clients:{}, products:{}, sales:{}, goal:null};
 const M = {
   clients:{ to:c => ({id:c.id,name:c.name,phone:c.phone||null,neighborhood:c.neighborhood||null,vehicle:c.vehicle||null,plate:c.plate||null}),
@@ -109,7 +109,8 @@ function setStatus(k){
 }
 
 let saveTimer = null, syncing = false, again = false;
-function save(){ db.pending = true; cache(); clearTimeout(saveTimer); saveTimer = setTimeout(sync, 300); }
+let editVer = 0;
+function save(){ editVer++; db.pending = true; cache(); clearTimeout(saveTimer); saveTimer = setTimeout(sync, 300); }
 async function sync(){
   if (!db.uid) return;
   if (syncing){ again = true; return; }
@@ -120,6 +121,8 @@ async function sync(){
       if (rows.length){ const {error} = await sb.from(t).upsert(rows); if (error) throw error; rows.forEach(r => snap[t][r.id] = JSON.stringify(r)); }
     }
     if (db.trash.products.length){ const {error} = await sb.from('products').delete().in('id', db.trash.products); if (error) throw error; db.trash.products = []; }
+    // apagar o cliente no banco apaga junto os serviços dele
+    if (db.trash.clients?.length){ const {error} = await sb.from('clients').delete().in('id', db.trash.clients); if (error) throw error; db.trash.clients = []; }
     const g = JSON.stringify(db.settings.goal);
     if (snap.goal !== g){ const {error} = await sb.from('settings').upsert({owner:db.uid, goal:db.settings.goal}); if (error) throw error; snap.goal = g; }
     db.pending = false; cache(); setStatus('ok');
@@ -127,17 +130,21 @@ async function sync(){
   syncing = false;
   if (again){ again = false; sync(); }
 }
-async function loadRemote(){
-  const [c,p,s,g] = await Promise.all([
+async function fetchRemote(){
+  const r = await Promise.all([
     sb.from('clients').select('*'), sb.from('products').select('*').order('name'),
     sb.from('sales').select('*'), sb.from('settings').select('goal').maybeSingle()]);
-  const err = c.error || p.error || s.error || g.error; if (err) throw err;
+  const err = r.find(x => x.error); if (err) throw err.error;
+  return r;
+}
+async function loadRemote(){ applyRemote(await fetchRemote()); }
+function applyRemote([c,p,s,g]){
   db.clients = c.data.map(M.clients.from); db.products = p.data.map(M.products.from); db.sales = s.data.map(M.sales.from);
   db.settings.goal = g.data ? +g.data.goal : 5000;
   for (const t of ['clients','products','sales']){ snap[t] = {}; db[t].forEach(x => { const r = M[t].to(x); snap[t][r.id] = JSON.stringify(r); }); }
   snap.goal = g.data ? JSON.stringify(db.settings.goal) : null;
   if (!db.products.length && !db.clients.length){ db.products = SEED_PRODUCTS; save(); }
-  db.trash.products = []; cache();
+  db.trash = {products:[], clients:[]}; cache();
 }
 window.addEventListener('online', () => { if (db.pending) sync(); });
 
@@ -302,16 +309,29 @@ function scheduleReveal(cx, cy, r0, R, D, offset){
 
 /* ---------- Alerta de atraso: a roda sai do canto, vem pro meio e a tela fica vermelha ---------- */
 let AL = null;
+const ALARM_GAP = 5 * 60 * 1000;   // abriu ou voltou pro app e faz 5 min ou mais desde o último alerta: avisa de novo
+const lateSales = () => unpaid().filter(s => status(s) === 'late');
 function alarmCheck(){
   if (AL || introBusy || !$('#main') || document.hidden || $('#splash') || document.querySelector('.sheet,.pal')) return;
   if (!dataVer && !netFailed) return;   // espera os dados da nuvem (ou a falta de internet)
-  const late = unpaid().filter(s => status(s) === 'late'); if (!late.length) return;
-  let seen = {}; try { seen = JSON.parse(localStorage.getItem('bsc_alarm') || '{}') || {}; } catch(e){}
-  const ids = late.map(s => s.id), known = new Set(seen.ids || []);
-  if (seen.day === today() && ids.every(id => known.has(id))) return;   // já avisou hoje desses
-  try { localStorage.setItem('bsc_alarm', JSON.stringify({day:today(), ids})); } catch(e){}
+  const late = lateSales(); if (!late.length) return;
+  let last = 0; try { last = +(JSON.parse(localStorage.getItem('bsc_alarm') || '{}') || {}).at || 0; } catch(e){}
+  if (Date.now() - last < ALARM_GAP) return;
   alarm(late);
 }
+// Vibração: o Android vibra de verdade (o Chrome só deixa depois que a pessoa tocou na tela uma vez).
+// O iPhone não deixa site vibrar; no iOS 18 ou mais novo dá um toquezinho usando a chave nativa do sistema.
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const canShake = () => !navigator.userActivation || navigator.userActivation.hasBeenActive;
+function iosTap(){
+  try { const l = document.createElement('label'); l.ariaHidden = 'true'; l.style.display = 'none';
+        const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); l.append(i); document.head.append(l); l.click(); l.remove(); } catch(e){}
+}
+function shake(pattern){
+  if (canShake()){ try { navigator.vibrate?.(pattern); } catch(e){} }
+  if (IOS){ iosTap(); for (let k = 1; k < Math.ceil(pattern.length / 2); k++) setTimeout(iosTap, k * 150); }
+}
+function stopShake(){ if (canShake()){ try { navigator.vibrate?.(0); } catch(e){} } }
 function waveTo(el, from, to, dur, ease, done){
   const t0 = performance.now(); let stop = false;
   const f = now => { if (stop) return; const u = Math.min((now - t0) / dur, 1);
@@ -327,6 +347,7 @@ function arc(sx, sy, tx, ty, bendX, bendY){
   return k;
 }
 function alarm(late){
+  try { localStorage.setItem('bsc_alarm', JSON.stringify({at:Date.now()})); } catch(e){}
   const groups = {}; late.forEach(s => (groups[s.clientId] = groups[s.clientId] || []).push(s));
   const nClients = Object.keys(groups).length, total = sum(late), first = late[0];
   const c = clientOf(first.clientId) || {name:'Cliente'}, days = -diffDays(first.due, today());
@@ -348,7 +369,7 @@ function alarm(late){
   AL = {el, parts, tx, ty, R, src, fly:null, wave:null, timer:null, closing:false};
   pushOverlay();
   const calm = reduceMotion() || !el.animate || !src || !window.CSS?.supports?.('translate', '1px 1px');
-  if (calm){ el.classList.add('flat'); const sp = el.querySelector('.al-spot'); sp.classList.add('badge'); sp.innerHTML = icon('wheel'); el.animate?.([{opacity:0}, {opacity:1}], {duration:250}); alarmReady(9000); return; }
+  if (calm){ el.classList.add('flat'); const sp = el.querySelector('.al-spot'); sp.classList.add('badge'); sp.innerHTML = icon('wheel'); el.animate?.([{opacity:0}, {opacity:1}], {duration:250}); shake([140, 80, 140, 80, 320]); alarmReady(9000); return; }
   parts.forEach(p => p.style.opacity = 0);
   const fly = document.createElement('div'); fly.className = 'al-fly'; fly.innerHTML = icon('wheel'); document.body.append(fly); AL.fly = fly;
   const a = src.getBoundingClientRect(), sx = a.left + a.width/2, sy = a.top + a.height/2, s0 = a.width / 104;
@@ -361,7 +382,7 @@ function alarm(late){
     if (!AL || AL.closing) return;
     // bateu no meio: treme, vibra e a onda vermelha sai dela
     fly.animate([{transform:'scale(1)'}, {transform:'scale(.86)', offset:.3}, {transform:'scale(1.1)', offset:.66}, {transform:'scale(1)'}], {duration:460, easing:'ease-out'});
-    if (navigator.userActivation?.hasBeenActive){ try { navigator.vibrate?.([80, 60, 80]); } catch(e){} }
+    shake([140, 80, 140, 80, 320]);
     el.style.setProperty('--r', '52px'); el.classList.add('wave');
     setTimeout(() => fly.classList.add('white'), 120);
     AL.wave = waveTo(el, 52, R, 900, EASE_WAVE);
@@ -372,10 +393,11 @@ function alarmReady(ms){
   if (!reduceMotion()) AL.parts.forEach((p, i) => p.animate([{opacity:0, transform:'translateY(16px)'}, {opacity:1, transform:'none'}], {duration:500, delay:i*80, easing:'cubic-bezier(.22,1,.36,1)', fill:'forwards'}));
   AL.el.querySelector('.al-time i')?.animate([{transform:'scaleX(1)'}, {transform:'scaleX(0)'}], {duration:ms, easing:'linear', fill:'forwards'});
   AL.timer = setTimeout(() => closeAlarm(), ms + 300);
+  AL.buzzT = setTimeout(() => { if (AL && !AL.closing) shake([220, 120, 220, 120, 220]); }, ms / 2);
   setTimeout(() => AL?.el.querySelector('.al-btns .btn')?.focus({preventScroll:true}), 200);
 }
 function closeAlarm(after, fromBack){
-  const st = AL; if (!st || st.closing) return; st.closing = true; clearTimeout(st.timer);
+  const st = AL; if (!st || st.closing) return; st.closing = true; clearTimeout(st.timer); clearTimeout(st.buzzT); stopShake();
   const done = () => {
     st.el.remove(); st.fly?.remove();
     if (st.src){ st.src.style.visibility = ''; st.src.animate?.([{transform:'scale(1)'}, {transform:'scale(.86)', offset:.3}, {transform:'scale(1.06)', offset:.65}, {transform:'scale(1)'}], {duration:440, easing:'ease-out'}); }
@@ -632,6 +654,7 @@ function render(mode){
   m.innerHTML = views[tab](); shownVer = dataVer;
   document.querySelectorAll('nav.bottom [data-tab]').forEach(b => { const on = b.dataset.tab === tab; b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
   const dot = $('#dot'); if (dot){ dot.hidden = !late; dot.textContent = late; }
+  document.querySelectorAll('#root .logo[data-act="alarm"]').forEach(l => { l.classList.toggle('alert', late > 0); l.setAttribute('aria-label', late ? `${late} ${plural(late,'pagamento atrasado','pagamentos atrasados')}. Toque pra ver` : 'Nenhum pagamento atrasado'); });
   if (mode === 'quiet' && m.getAnimations) m.getAnimations({subtree:true}).forEach(a => { try { a.finish(); } catch(e){} });
   if (mode === 'soft' && !reduceMotion()) m.querySelectorAll('.list>*,.pgrid>*').forEach((u,i) => u.animate?.([{opacity:0, transform:'translateY(10px)'}, {opacity:1, transform:'none'}], {duration:320, delay:Math.min(i, 8)*30, easing:'cubic-bezier(.22,1,.36,1)', fill:'backwards'}));
   requestAnimationFrame(() => {
@@ -732,7 +755,8 @@ function clientForm(c={}){
   sheet(`<h2 class="sh-t">${c.id?'Editar cliente':'Novo cliente'}</h2>
   ${[['name','Nome','text','words'],['phone','WhatsApp com DDD','tel','off'],['neighborhood','Bairro ou ponto de referência','text','words'],['vehicle','Carro ou moto','text','words'],['plate','Placa','text','characters']]
     .map(([k,l,t,cap]) => `<div class="field"><label for="f-${k}">${l}</label><input class="input" id="f-${k}" type="${t}" value="${esc(c[k]||'')}" autocapitalize="${cap}" ${k==='plate'?'style="text-transform:uppercase"':''}${k==='phone'?' inputmode="tel" placeholder="(15) 99999-0000"':''} autocomplete="off"></div>`).join('')}
-  <button class="btn primary block" data-act="saveclient" data-id="${c.id||''}">${icon('check')}Salvar cliente</button>`);
+  <button class="btn primary block" data-act="saveclient" data-id="${c.id||''}">${icon('check')}Salvar cliente</button>
+  ${c.id ? `<button class="btn block ghost danger" data-act="delclient" data-id="${c.id}" style="margin-top:8px">${icon('trash')}Excluir cliente</button>` : ''}`);
 }
 function productForm(p={}){
   sheet(`<h2 class="sh-t">${p.id?'Editar produto':'Novo produto'}</h2>
@@ -755,7 +779,9 @@ function clientSheet(id){
       <button class="btn primary" data-act="salefor" data-id="${id}">${icon('plus')}Novo serviço</button>
       ${next ? `<button class="btn wa" data-act="wa" data-id="${next.id}">${icon('wa')}Cobrar</button>`:''}
       <button class="btn" data-act="editclient" data-id="${id}">${icon('edit')}Editar</button></div>
-    <h2>Histórico</h2><div class="list">${sales.length ? sales.map(s => saleCard(s, true)).join('') : '<p class="sub">Nenhum serviço ainda.</p>'}</div>`);
+    <h2>Histórico</h2><div class="list">${sales.length ? sales.map(s => saleCard(s, true)).join('') : '<p class="sub">Nenhum serviço ainda.</p>'}</div>
+    <div class="hr" style="margin:22px 0 8px"></div>
+    <button class="btn block ghost danger" data-act="delclient" data-id="${id}">${icon('trash')}Excluir cliente</button>`);
 }
 
 /* ---------- Busca rápida (Ctrl+K) ---------- */
@@ -865,7 +891,30 @@ const A = {
   // alerta de atraso
   alwa: e => { const s = db.sales.find(x => x.id===e.id); if (s && (clientOf(s.clientId)||{}).phone) window.open(waLink(s), '_blank', 'noopener'); else toast('Esse cliente está sem telefone. Edite o cadastro.'); closeAlarm(); },
   allate: () => closeAlarm(() => { filter = 'late'; go('receivable'); }),
-  aloff: () => closeAlarm()
+  aloff: () => closeAlarm(),
+  // tocar na roda do canto abre o alerta de novo
+  alarm: () => {
+    if (AL || introBusy || !$('#main')) return;
+    const late = lateSales();
+    if (!late.length){ spinLogo(); return toast('Nenhum pagamento atrasado. Tudo em dia!'); }
+    alarm(late);
+  },
+  delclient: e => {
+    const c = clientOf(e.id); if (!c) return;
+    const ss = db.sales.filter(s => s.clientId === e.id), debt = sum(ss.filter(s => !s.paid));
+    sheet(`<h2 class="sh-t">Excluir ${esc(c.name)}?</h2>
+      <p class="sh-s">${ss.length ? `O cadastro e ${ss.length === 1 ? 'o serviço' : `os ${ss.length} serviços`} dele vão ser apagados, inclusive os que já foram pagos.` : 'O cadastro dele vai ser apagado.'} Não dá pra desfazer.</p>
+      ${debt ? `<div class="glass note" style="margin-top:16px"><span class="isq red">${icon('alert')}</span><span class="grow"><b>Ainda deve ${brl(debt)}</b><span class="sub">Esse valor sai do A receber.</span></span></div>` : ''}
+      <button class="btn primary block" data-act="delclientok" data-id="${e.id}" style="margin-top:20px">${icon('trash')}Excluir cliente</button>`);
+  },
+  delclientok: e => {
+    const c = clientOf(e.id); if (!c) return;
+    (db.trash.clients = db.trash.clients || []).push(e.id);
+    db.clients = db.clients.filter(x => x.id !== e.id);
+    db.sales = db.sales.filter(s => s.clientId !== e.id);
+    if (draft.clientId === e.id) draft.clientId = '';
+    save(); closeSheet(); render('quiet'); buzz(); toast('Cliente excluído');
+  }
 };
 function updTotal(){ const t = brl(draft.items.reduce((s,i)=>s+i.qty*i.price,0)); const e = $('#sbTotal'); if (e) e.textContent = t; return t; }
 function keepCart(){ $('#cart').innerHTML = cartHTML(draft.items.reduce((t,i)=>t+i.qty*i.price,0)); updTotal(); }
@@ -898,7 +947,22 @@ document.addEventListener('pointermove', ev => {
   const g = ev.target.closest && ev.target.closest('.glass'); if (!g) return;
   const r = g.getBoundingClientRect(); g.style.setProperty('--mx', (ev.clientX - r.left) + 'px'); g.style.setProperty('--my', (ev.clientY - r.top) + 'px');
 }, {passive:true});
-document.addEventListener('visibilitychange', () => { if (!document.hidden) alarmCheck(); });
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden){ hiddenAt = Date.now(); return; }
+  if (!$('#main')) return;
+  if (hiddenAt && Date.now() - hiddenAt > 60000 && navigator.onLine && db.uid && !db.pending && !syncing){
+    // busca o que mudou na nuvem; se a pessoa mexeu em algo enquanto isso, não sobrescreve
+    const v = editVer;
+    const refresh = fetchRemote().then(r => {
+      if (editVer !== v || db.pending || syncing) return;
+      applyRemote(r); dataVer++; netFailed = false;
+      if (!AL && !document.querySelector('.sheet,.pal') && tab !== 'newsale') render('quiet');
+    }).catch(e => console.warn('atualizar', e));
+    await Promise.race([refresh, new Promise(r => setTimeout(r, 3000))]);
+  }
+  alarmCheck();
+});
 
 /* ---------- Login (Supabase Auth) ---------- */
 function lockScreen(mode='in', msg=''){
@@ -939,10 +1003,10 @@ function lockScreen(mode='in', msg=''){
 function applySide(){ let m = '0'; try { m = localStorage.getItem('bsc_side') || '0'; } catch(e){} document.body.classList.toggle('side-min', m==='1'); const c = $('#collapse'); if (c) c.setAttribute('aria-expanded', m==='1' ? 'false' : 'true'); }
 function toggleSide(){ const min = !document.body.classList.contains('side-min'); try { localStorage.setItem('bsc_side', min ? '1' : '0'); } catch(e){} applySide(); setTimeout(() => scene(sc.name), 470); }
 function boot(){
-  $('#root').innerHTML = `<div id="app"><header class="top"><div class="brand"><div class="logo">${icon('wheel')}</div><div class="bt"><small class="syncs">${greet()}</small><h1>Silva Campos</h1></div></div>
+  $('#root').innerHTML = `<div id="app"><header class="top"><div class="brand"><button class="logo" data-act="alarm" aria-label="Ver pagamentos atrasados">${icon('wheel')}</button><div class="bt"><small class="syncs">${greet()}</small><h1>Silva Campos</h1></div></div>
     <div class="hbtns"><button class="cbtn" data-act="palette" aria-label="Buscar">${icon('search')}</button><button class="cbtn" data-act="logout" aria-label="Sair da conta">${icon('logout')}</button></div></header><main id="main"></main></div>
     <nav class="bottom" aria-label="Navegação">
-      <div class="side-head"><div class="brand"><div class="logo">${icon('wheel')}</div><div class="bn"><h1>Silva Campos</h1><small class="syncs">${greet()}</small></div></div>
+      <div class="side-head"><div class="brand"><button class="logo" data-act="alarm" aria-label="Ver pagamentos atrasados">${icon('wheel')}</button><div class="bn"><h1>Silva Campos</h1><small class="syncs">${greet()}</small></div></div>
         <button id="collapse" class="cbtn" data-act="collapse" aria-label="Recolher ou abrir o menu" aria-expanded="true" data-tip="Recolher menu">${icon('chev')}</button></div>
       <button class="side-search" data-act="palette" data-tip="Buscar">${icon('search')}<span class="lb">Buscar</span><kbd>Ctrl K</kbd></button>
       <div class="bar edge">

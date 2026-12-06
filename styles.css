@@ -79,10 +79,15 @@ header.top{display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe
 .brand small{display:block;font-size:15px;line-height:20px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .3s}
 .brand small.off{color:var(--amber)}
 .brand h1{font-size:20px;line-height:26px;font-weight:600;letter-spacing:-.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.logo{width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#FF4D47,#B8131A);box-shadow:inset 0 0 0 3px #0B0B0C,0 0 0 2px var(--red),0 6px 22px -4px rgba(229,38,45,.55)}
+.logo{position:relative;width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#FF4D47,#B8131A);box-shadow:inset 0 0 0 3px #0B0B0C,0 0 0 2px var(--red),0 6px 22px -4px rgba(229,38,45,.55)}
 .logo .icon{width:30px;height:30px;stroke-width:1.5}
 .logo.spin .icon{animation:spin .9s var(--ease)}
 .logo.busy .icon{animation:spin 1.1s linear infinite}
+button.logo{border:0;padding:0;font:inherit;cursor:pointer;transition:transform .2s var(--spring)}
+button.logo:active{transform:scale(.9)}
+/* tem pagamento atrasado: um anel sai da roda de tempos em tempos, chamando pra tocar */
+.logo.alert::after{content:"";position:absolute;inset:-2px;border-radius:50%;pointer-events:none;box-shadow:0 0 0 2px rgba(255,90,82,.9);opacity:0;animation:ping 3.6s cubic-bezier(.2,.6,.3,1) 2s infinite}
+@keyframes ping{0%{opacity:.9;transform:scale(1)}60%,100%{opacity:0;transform:scale(1.6)}}
 .hbtns{display:flex;gap:8px;flex:none}
 .cbtn{width:48px;height:48px;padding:0;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--text);background:rgba(255,255,255,.06);border:1px solid var(--c-line);box-shadow:var(--c-hi);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);transition:transform .2s var(--spring),background .2s}
 .cbtn:active{transform:scale(.92)}
@@ -535,6 +540,6 @@ body.side-min{--side-w:80px}
 @keyframes outr{to{transform:translateX(110%)}}
 
 @media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
   .sp-logo .icon,.sp-bar i,.sp-tire svg{animation:none!important}
 }
