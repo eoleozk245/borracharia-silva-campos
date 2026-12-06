@@ -1389,7 +1389,7 @@ async function anaTalk(opt = {}){
   if (first) ov.agent = {firstMessage:first};
   try {
     const conv = await SDK.Conversation.startSession({
-      agentId:ANA_AGENT, connectionType:'webrtc', dynamicVariables:anaVars(a.d), overrides:ov, clientTools:anaTools(s),
+      agentId:ANA_AGENT, connectionType:'websocket', dynamicVariables:anaVars(a.d), overrides:ov, clientTools:anaTools(s),
       onConnect: () => { if (!live(s)) return; s.connected = Date.now(); a.st = 'listening'; anaRender(); anaLoop(); },
       onModeChange: ({mode}) => { if (!live(s)) return; if (mode === 'speaking') anaHeard(s); a.st = mode === 'speaking' ? 'speaking' : 'listening'; anaRender(); },
       onMessage: m => { if (!live(s) || !m?.message) return; if (m.role === 'user' || m.source === 'user') a.you = m.message; else { a.say = m.message; anaHeard(s); } anaRender(); },
