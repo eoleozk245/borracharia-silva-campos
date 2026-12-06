@@ -29,7 +29,8 @@ const I = {
   eyeOff:'<path d="M3 3l18 18"/><path d="M10.6 5.1A10.7 10.7 0 0112 5c6.5 0 10 7 10 7a17 17 0 01-3.2 4.2M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7a9.8 9.8 0 005.4-1.6"/><path d="M9.9 9.9a3 3 0 004.2 4.2"/>',
   x:'<path d="M6 6l12 12M18 6L6 18"/>',
   logout:'<path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/>',
-  phone:'<path d="M5 3h4l2 5-2.5 1.5a11 11 0 005 5L15 12l5 2v4a2 2 0 01-2 2A16 16 0 013 5a2 2 0 012-2z"/>'
+  phone:'<path d="M5 3h4l2 5-2.5 1.5a11 11 0 005 5L15 12l5 2v4a2 2 0 01-2 2A16 16 0 013 5a2 2 0 012-2z"/>',
+  mic:'<rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3.5"/>'
 };
 const WA = '<path fill-rule="evenodd" clip-rule="evenodd" d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm-3.4 5.3c-.3-.6-.5-.6-.8-.6h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.8 5.9 5.2 2.9 1.1 3.5.9 4.1.8.6-.1 2-.8 2.3-1.6.3-.8.3-1.5.2-1.6-.1-.2-.3-.2-.7-.4-.3-.2-2-1-2.3-1.1-.3-.1-.5-.2-.8.2-.2.3-.9 1.1-1.1 1.3-.2.2-.4.3-.7.1-.3-.2-1.4-.5-2.7-1.7-1-.9-1.7-2-1.9-2.3-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.3.3-.6.1-.2.1-.4 0-.6l-1.1-2.5z"/>';
 const icon = (n, c='') => n === 'wa' ? `<svg class="icon waf ${c}" viewBox="0 0 24 24" aria-hidden="true">${WA}</svg>` : `<svg class="icon ${c}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
@@ -155,6 +156,16 @@ const unpaid = () => db.sales.filter(s => !s.paid).sort((a,b) => a.due.localeCom
 const sum = a => a.reduce((t,s) => t + s.total, 0);
 const debtOf = id => sum(db.sales.filter(s => s.clientId === id && !s.paid));
 const monthKey = d => d.slice(0,7);
+// grava um serviço no caderno (usado pela tela de Novo serviço e pela Ana) e baixa o estoque
+function commitSale(d){
+  const items = d.items.map(({name, qty, price, pid}) => pid ? {name, qty, price, pid} : {name, qty, price});
+  const s = {id:uid(), clientId:d.clientId, date:today(), due:d.due, items, total:items.reduce((t,i) => t + i.qty*i.price, 0),
+             paid:!!d.paidNow, paidAt:d.paidNow ? today() : null, payMethod:d.paidNow ? d.payMethod : null};
+  db.sales.push(s);
+  items.forEach(i => { const p = i.pid && db.products.find(x => x.id === i.pid); if (p && p.stock !== null) p.stock = Math.max(0, p.stock - i.qty); });
+  save();
+  return s;
+}
 
 function waLink(s){
   const c = clientOf(s.clientId) || {};
@@ -293,7 +304,7 @@ function land(el, target, w){
 // cada bloco aparece no instante em que a onda passa por ele (tempos contados a partir de agora)
 function scheduleReveal(cx, cy, r0, R, D, offset){
   const units = $('#main') ? viewUnits() : [...document.querySelectorAll('#root .lg-brand > :not(.logo), #root .lg-copy > *, #root .lg-card > *')];
-  units.push(...document.querySelectorAll('#root .brand > :not(.logo), header.top .hbtns > *, nav.bottom .bar > button, nav.bottom .side-search, nav.bottom .side-foot > button, #collapse'));
+  units.push(...document.querySelectorAll('#root .brand > :not(.logo), header.top .hbtns > *, nav.bottom .bar > button, nav.bottom .side-search, nav.bottom .side-ana, nav.bottom .side-foot > button, #collapse'));
   const arrive = d => { const p = Math.min(Math.max((d - r0) / (R - r0), 0), 1); let lo = 0, hi = 1;
     for (let i = 0; i < 24; i++){ const mid = (lo + hi) / 2; EASE_WAVE(mid) < p ? lo = mid : hi = mid; } return Math.round(hi * D); };
   const side = innerWidth >= 1024;
@@ -381,7 +392,9 @@ const SND = {
   // alerta: vento enquanto a roda voa, pancada + "plim plim plom" quando ela bate no meio, e um lembrete no meio do alerta
   fly: ms => play((a, t) => whoosh(a, t, ms / 1000, .06)),
   hit: () => play((a, t) => { tone(a, 150, t, .34, .45, 'sine', 50); bell(a, 1046.5, t, .22, .2); bell(a, 1046.5, t + .22, .22, .2); bell(a, 784, t + .44, .8, .24); }),
-  mid: () => play((a, t) => { bell(a, 987.8, t, .3, .18); bell(a, 784, t + .34, .3, .18); bell(a, 987.8, t + .68, .6, .2); })
+  mid: () => play((a, t) => { bell(a, 987.8, t, .3, .18); bell(a, 784, t + .34, .3, .18); bell(a, 987.8, t + .68, .6, .2); }),
+  // a Ana salvou um serviço ou um pagamento: dois toquinhos subindo, baixinho
+  ok: () => play((a, t) => { bell(a, 784, t, .16, .07); bell(a, 1046.5, t + .11, .34, .08); })
 };
 function waveTo(el, from, to, dur, ease, done){
   const t0 = performance.now(); let stop = false;
@@ -546,6 +559,8 @@ function home(){
     ${splitBar(L, T, F)}
     <div class="legend3">${leg('Atrasado', L, 'var(--red-hi)')}${leg('Vence hoje', T, 'var(--amber)')}${leg('Próximos', F, 'var(--text)')}</div>
   </section>
+  <button class="glass anac" data-act="ana"><span class="ana-mini" aria-hidden="true">${icon('wheel')}</span>
+    <span class="grow"><b>Falar com a Ana</b><span class="sub">Lance um serviço ou pergunte quem deve, só falando.</span></span><span class="go" aria-hidden="true">${icon('mic')}</span></button>
   <div class="duo">
     <div class="glass mini"><span class="lbl">Recebido em ${MONTHS_FULL[now.getMonth()]}</span>${counter('val', rec, 'rec')}<span class="lbl faint">${paidM.length} ${plural(paidM.length,'pagamento','pagamentos')}</span></div>
     <button class="glass mini meta" data-act="goal" aria-label="Meta do mês: ${Math.round(pct*100)}% de ${brl0(goal)}. Toque pra mudar">${ring}<span class="grow"><span class="lbl">Meta do mês</span><span class="val num">${Math.round(pct*100)}%</span><span class="lbl faint">de ${brl0(goal)}</span></span></button>
@@ -638,7 +653,7 @@ function newsale(){
   const cats = ['Todos', ...new Set(db.products.map(p => p.category))];
   const [dd, ds] = dueParts(draft.due);
   return `<div class="view">
-    <div class="phead"><button class="cbtn" data-act="back" aria-label="Voltar">${icon('chev')}</button><h1 class="grow">Novo serviço</h1></div>
+    <div class="phead"><button class="cbtn" data-act="back" aria-label="Voltar">${icon('chev')}</button><h1 class="grow">Novo serviço</h1><button class="btn pill sm ana-btn" data-act="ana" aria-label="Lançar falando com a Ana">${icon('mic')}Falar</button></div>
     ${step(1,'Cliente')}
     <label class="pick"><span id="pickIn" style="display:contents">${pickHTML()}</span>${icon('chevD')}
       <select id="ns-client" aria-label="Cliente"><option value="">Escolha o cliente</option>${[...db.clients].sort((a,b) => a.name.localeCompare(b.name)).map(c => `<option value="${c.id}" ${draft.clientId===c.id?'selected':''}>${esc(c.name)}${c.plate?', '+esc(c.plate):''}</option>`).join('')}</select></label>
@@ -798,11 +813,12 @@ function sheet(html){
   pushOverlay();
 }
 function closeSheet(fromBack){
+  if (ANA) anaStop();   // fechar a janela da Ana desliga a conversa (não gasta minuto à toa)
   if (!fromBack) popOverlay();
   const els = document.querySelectorAll('.sheet:not(.bye),.sheet-bg:not(.bye),.pal:not(.bye)'); if (!els.length) return;
   els.forEach(e => { e.classList.add('bye'); e.removeAttribute('data-act'); setTimeout(() => e.remove(), 230); });
 }
-function hardClose(){ document.querySelectorAll('.sheet,.sheet-bg,.pal').forEach(e => e.remove()); }
+function hardClose(){ if (ANA) anaStop(); document.querySelectorAll('.sheet,.sheet-bg,.pal').forEach(e => e.remove()); }
 
 function clientForm(c={}){
   sheet(`<h2 class="sh-t">${c.id?'Editar cliente':'Novo cliente'}</h2>
@@ -847,6 +863,7 @@ function palette(){
   const all = [
     {t:'Início', s:'Resumo do dia', ic:'home', run:() => go('home')},
     {t:'Novo serviço', s:'Lançar um fiado', ic:'plus', run:() => go('newsale')},
+    {t:'Falar com a Ana', s:'Lançar ou perguntar falando', ic:'mic', run:() => anaOpen()},
     {t:'Clientes', s:'Lista de clientes', ic:'users', run:() => go('clients')},
     {t:'A receber', s:'Quem deve e quando paga', ic:'wallet', run:() => go('receivable')},
     {t:'Estoque', s:'Produtos e serviços', ic:'box', run:() => go('stock')},
@@ -918,12 +935,10 @@ const A = {
     if (!draft.items.length) return toast('Adicione pelo menos um item');
     if (draft.paidNow && !draft.payMethod) return toast('Escolha como foi pago: Pix, cartão ou dinheiro');
     if (!draft.paidNow && !draft.due) return toast('Escolha o dia do pagamento');
-    const total = draft.items.reduce((t,i) => t + i.qty*i.price, 0);
-    db.sales.push({id:uid(), clientId:draft.clientId, date:today(), due:draft.due, items:draft.items.map(({name,qty,price,pid}) => ({name,qty,price,pid})), total, paid:draft.paidNow, paidAt:draft.paidNow?today():null, payMethod:draft.paidNow?draft.payMethod:null});
-    draft.items.forEach(i => { const p = db.products.find(x => x.id===i.pid); if (p && p.stock!==null) p.stock = Math.max(0, p.stock - i.qty); });
     const wasPaid = draft.paidNow;
+    commitSale(draft);
     draft = {clientId:'', items:[], due:addDays(today(),30), paidNow:false, payMethod:''};
-    save(); go('receivable', 'replace'); if (wasPaid) confetti(); toast('Serviço salvo'); buzz();
+    go('receivable', 'replace'); if (wasPaid) confetti(); toast('Serviço salvo'); buzz();
   },
   pay: e => { const s = db.sales.find(x => x.id===e.id); if (!s) return; const c = clientOf(s.clientId) || {name:''};
     sheet(`<h2 class="sh-t">Como o cliente pagou?</h2><p class="sh-s">${esc(c.name)}, ${brl(s.total)}</p><div class="pay" style="margin-top:18px">${Object.entries(PAY).map(([k,[l,ic]]) => `<button data-act="paysale" data-id="${e.id}" data-k="${k}">${icon(ic)}${l}</button>`).join('')}</div>`); },
@@ -967,6 +982,23 @@ const A = {
     db.sales = db.sales.filter(s => s.clientId !== e.id);
     if (draft.clientId === e.id) draft.clientId = '';
     save(); closeSheet(); render('quiet'); buzz(); toast('Cliente excluído');
+  },
+  // Ana
+  ana: () => anaOpen(),
+  anastop: () => { if (ANA && anaPending(ANA.d)) anaHangUp(); else closeSheet(); },   // com serviço pela metade, a janela fica aberta pra salvar ou terminar na tela
+  anatalk: () => anaTalk(),
+  anasave: () => {
+    const a = ANA; if (!a) return;
+    const r = anaCommit(a);
+    if (!r.ok) return toast(`Falta ${r.falta.join(', ')}`);
+    anaHangUp(); toast('Serviço salvo');
+  },
+  anaform: () => {
+    const a = ANA; if (!a) return; const d = a.d;
+    if (d.clientId) draft.clientId = d.clientId;
+    if (d.items.length) draft.items = d.items.map(i => ({...i}));
+    if (d.paidNow !== null){ draft.paidNow = d.paidNow; draft.payMethod = d.payMethod || ''; if (!d.paidNow && d.due) draft.due = d.due; }
+    closeSheet(); go('newsale');
   }
 };
 function updTotal(){ const t = brl(draft.items.reduce((s,i)=>s+i.qty*i.price,0)); const e = $('#sbTotal'); if (e) e.textContent = t; return t; }
@@ -1002,7 +1034,7 @@ document.addEventListener('pointermove', ev => {
 }, {passive:true});
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', async () => {
-  if (document.hidden){ hiddenAt = Date.now(); return; }
+  if (document.hidden){ hiddenAt = Date.now(); if (ANA && ANA.s) anaHangUp(); return; }   // saiu do app: a Ana desliga
   if (!$('#main')) return;
   if (hiddenAt && Date.now() - hiddenAt > 60000 && navigator.onLine && db.uid && !db.pending && !syncing){
     // busca o que mudou na nuvem; se a pessoa mexeu em algo enquanto isso, não sobrescreve
@@ -1016,6 +1048,464 @@ document.addEventListener('visibilitychange', async () => {
   }
   alarmCheck();
 });
+
+/* ---------- Ana: assistente de voz (ElevenLabs) ----------
+   A voz, o ouvido e a cabeça da Ana ficam na ElevenLabs. As mãos dela são as ferramentas daqui de baixo:
+   rodam no próprio celular, mexem no caderno e devolvem o resultado pra ela falar.
+   Não tem chave secreta no site: o agente só aceita conversa que vem do endereço do app e tem limite por dia. */
+const ANA_AGENT = 'agent_1501m94nv711etsvwzgn1fyhkzjj';
+const ANA_SDK = 'vendor/elevenlabs-client-1.37.1.js';
+const ANA_VOICE_BACKUP = 'cgSgspJ2msm6clMCkdW9';   // voz pronta da ElevenLabs: reserva, se a voz brasileira não tocar no plano grátis
+const WEEK_FULL = ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+let ANA = null, anaSdk = null;
+
+// números e dinheiro por extenso, pra Ana falar certinho ("novecentos e trinta e cinco reais")
+const UNI = ['zero','um','dois','três','quatro','cinco','seis','sete','oito','nove','dez','onze','doze','treze','catorze','quinze','dezesseis','dezessete','dezoito','dezenove'];
+const DEZ = ['','','vinte','trinta','quarenta','cinquenta','sessenta','setenta','oitenta','noventa'];
+const CEN = ['','cento','duzentos','trezentos','quatrocentos','quinhentos','seiscentos','setecentos','oitocentos','novecentos'];
+function ate999(n){
+  if (n === 100) return 'cem';
+  const c = Math.floor(n / 100), r = n % 100, p = [];
+  if (c) p.push(CEN[c]);
+  if (r) p.push(r < 20 ? UNI[r] : DEZ[Math.floor(r / 10)] + (r % 10 ? ' e ' + UNI[r % 10] : ''));
+  return p.join(' e ');
+}
+function numExt(n){
+  n = Math.floor(Math.abs(+n || 0));
+  if (n < 20) return UNI[n];
+  const mi = Math.floor(n / 1e6), mil = Math.floor(n % 1e6 / 1000), r = n % 1000, p = [];
+  if (mi) p.push(mi === 1 ? 'um milhão' : ate999(mi) + ' milhões');
+  if (mil) p.push(mil === 1 ? 'mil' : ate999(mil) + ' mil');
+  if (r) p.push(ate999(r));
+  const last = p.pop();
+  return p.length ? p.join(' ') + (r && (r < 100 || r % 100 === 0) ? ' e ' : ' ') + last : last;   // "mil e cem", "mil duzentos e cinquenta"
+}
+function reais(v){
+  const t = Math.round((+v || 0) * 100), r = Math.floor(t / 100), c = t % 100;
+  const rs = r ? `${numExt(r)}${r >= 1e6 && r % 1e6 === 0 ? ' de' : ''} ${r === 1 ? 'real' : 'reais'}` : '';
+  const cs = c ? `${numExt(c)} ${c === 1 ? 'centavo' : 'centavos'}` : '';
+  return rs && cs ? `${rs} e ${cs}` : rs || cs || 'zero reais';
+}
+const spell = p => String(p || '').toUpperCase().replace(/[^A-Z0-9]/g, '').split('').join(' ');   // placa letra por letra: "A B C 1 D 2 3"
+function dataFalada(d){
+  const dt = new Date(d + 'T12:00:00'), n = diffDays(d, today());
+  return {falado:`${WEEK[dt.getDay()]}, dia ${dt.getDate()} de ${MONTHS_FULL[dt.getMonth()]}`,
+          quando:n === 0 ? 'hoje' : n === 1 ? 'amanhã' : n > 1 ? `daqui a ${numExt(n)} dias` : `${numExt(-n)} ${n === -1 ? 'dia' : 'dias'} atrás`};
+}
+const situacao = s => { const n = diffDays(s.due, today()); return n < 0 ? `atrasado há ${numExt(-n)} ${n === -1 ? 'dia' : 'dias'}` : n === 0 ? 'vence hoje' : n === 1 ? 'vence amanhã' : `vence daqui a ${numExt(n)} dias`; };
+const situacaoTela = s => { const n = diffDays(s.due, today()); return n < 0 ? `${-n} ${plural(-n,'dia','dias')} de atraso` : n === 0 ? 'Vence hoje' : n === 1 ? 'Vence amanhã' : `Vence em ${n} dias`; };
+const cap1 = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+const capName = s => String(s || '').trim().split(/\s+/).filter(Boolean).map((w, i) => i && /^(da|de|do|das|dos|e)$/i.test(w) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+
+// achar cliente e produto pelo que foi falado (sem acento, plural, erro pequeno de transcrição)
+const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const STOP = new Set('o a os as do da dos das de e seu sua dona dono sr sra senhor senhora cliente um uma uns umas pro pra para no na com que foi'.split(' '));
+const words = s => norm(s).split(' ').filter(w => w && !STOP.has(w));
+const SYN = {trocar:'troca', troquei:'troca', remendar:'remendo', remendei:'remendo', consertar:'remendo', conserto:'remendo', consertei:'remendo', calibrar:'calibragem', calibrei:'calibragem',
+             balancear:'balanceamento', balanceei:'balanceamento', alinhar:'alinhamento', alinhei:'alinhamento', camera:'camara', quatorze:'14'};
+UNI.forEach((w, i) => { if (i) SYN[norm(w)] = String(i); });
+const stem = w => /^\d+$/.test(w) || w.length < 4 ? w : w.replace(/(oes|aes)$/, 'ao').replace(/s$/, '');
+const pwords = s => words(s).map(w => SYN[w] || stem(w));
+function lev(a, b){
+  if (a === b) return 0; if (!a.length || !b.length) return a.length || b.length;
+  let prev = Array.from({length:b.length + 1}, (_, j) => j);
+  for (let i = 1; i <= a.length; i++){ const cur = [i]; for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j-1] + 1, prev[j-1] + (a[i-1] === b[j-1] ? 0 : 1)); prev = cur; }
+  return prev[b.length];
+}
+function wsim(q, w){
+  if (q === w) return 1;
+  if (/^\d+$/.test(q) || /^\d+$/.test(w)) return 0;   // número tem que bater (aro 14 não é aro 15)
+  if (q.length >= 3 && w.length >= 3 && (w.startsWith(q) || q.startsWith(w))) return .85;
+  const s = 1 - lev(q, w) / Math.max(q.length, w.length);
+  return s >= .7 ? s * .9 : 0;
+}
+const best = (q, list) => list.reduce((m, w) => Math.max(m, wsim(q, w)), 0);
+function findClients(q){
+  const qw = words(q), qp = norm(q).replace(/ /g, '');
+  if (!qw.length) return [];
+  return db.clients.map(c => {
+    const pl = norm(c.plate).replace(/ /g, '');
+    if (pl && qp.length >= 4 && pl.includes(qp)) return {c, s:1};
+    const nw = words(c.name), vw = words(c.vehicle);
+    let tot = 0, hit = false;
+    qw.forEach(w => { const sn = best(w, nw), sv = best(w, vw) * .9; if (sn >= .8) hit = true; tot += Math.max(sn, sv); });
+    return {c, s:tot / qw.length * (hit ? 1 : .8)};
+  }).filter(x => x.s >= .55).sort((a, b) => b.s - a.s || a.c.name.localeCompare(b.c.name));
+}
+function pickFrom(list){
+  const [a, b] = list;
+  if (a && a.s >= .8 && (!b || a.s - b.s >= .15)) return {one:a.c, many:[]};
+  return {one:null, many:list.slice(0, 4).map(x => x.c)};
+}
+const cInfo = c => { const d = debtOf(c.id); return {cliente_id:c.id, nome:c.name, veiculo:c.vehicle || '', placa:c.plate ? spell(c.plate) : '', deve_extenso:d ? reais(d) : 'nada'}; };
+function matchProduct(q){
+  const qw = pwords(q); if (!qw.length) return {};
+  const l = db.products.map(p => {
+    const pw = pwords(p.name), used = new Set(); let hit = 0;
+    qw.forEach(w => { let bs = 0, bi = -1; pw.forEach((x, i) => { const s = wsim(w, x); if (s > bs){ bs = s; bi = i; } }); hit += bs; if (bi >= 0) used.add(bi); });
+    const qc = hit / qw.length, pc = pw.length ? used.size / pw.length : 0;
+    return {p, qc, pc, s:qc * .8 + pc * .2};
+  }).filter(x => x.qc >= .6).sort((a, b) => b.s - a.s);
+  if (!l.length) return {};
+  const full = l.filter(x => x.qc >= .95);
+  if (full.length === 1) return {p:full[0].p};
+  if (full.length > 1){ const exact = full.filter(x => x.pc === 1); return exact.length === 1 ? {p:exact[0].p} : {opcoes:full.slice(0, 4).map(x => x.p)}; }
+  if (l[0].qc >= .75 && (!l[1] || l[0].s - l[1].s >= .12)) return {p:l[0].p};
+  return {opcoes:l.slice(0, 4).map(x => x.p)};
+}
+
+// o serviço que a Ana está montando (separado do formulário de Novo serviço)
+const newAD = () => ({clientId:'', items:[], paidNow:null, payMethod:'', due:''});
+const adTotal = d => d.items.reduce((t, i) => t + i.qty * i.price, 0);
+const anaPending = d => !!(clientOf(d.clientId) || d.items.length);
+const anaReady = d => !!clientOf(d.clientId) && d.items.length > 0 && (d.paidNow === true ? !!PAY[d.payMethod] : d.paidNow === false && !!d.due);
+const cartOut = d => ({no_servico:d.items.map(i => `${i.qty} ${i.name}`), total:adTotal(d), total_extenso:reais(adTotal(d))});
+function addItem(d, it, q){
+  const same = d.items.find(i => (it.pid ? i.pid === it.pid : !i.pid && norm(i.name) === norm(it.name)) && i.price === it.price);
+  if (same) same.qty += q; else d.items.push({...it, qty:q});
+}
+// "dia 20" vira o próximo dia 20; "daqui a 15 dias", a data certa. Quem calcula é o app, nunca a IA.
+function dueFrom({dia_do_mes, daqui_a_dias, data}){
+  const t = today(), now = new Date(t + 'T12:00:00');
+  if (typeof data === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data)){
+    const dt = new Date(data + 'T12:00:00');
+    if (!isNaN(dt)){ let s = iso(dt); if (s < t){ dt.setFullYear(now.getFullYear()); s = iso(dt); if (s < t){ dt.setFullYear(now.getFullYear() + 1); s = iso(dt); } } return s; }
+  }
+  if (daqui_a_dias !== undefined && daqui_a_dias !== null && daqui_a_dias !== '' && +daqui_a_dias >= 0) return addDays(t, Math.round(+daqui_a_dias));
+  const n = Math.round(+dia_do_mes);
+  if (n >= 1 && n <= 31){
+    const y = now.getFullYear(), m = now.getMonth() + (n <= now.getDate() ? 1 : 0);
+    return iso(new Date(y, m, Math.min(n, new Date(y, m + 1, 0).getDate()), 12));
+  }
+  return '';
+}
+const yes = v => v === true || v === 'true';
+
+// as ferramentas que a Ana chama. Cada uma devolve um objeto que vira o texto que ela lê.
+const ANA_TOOLS = {
+  buscar_cliente(a, {nome}){
+    const {one, many} = pickFrom(findClients(nome));
+    if (one){ a.d.clientId = one.id; a.info = null; return {achou:1, escolhido:cInfo(one)}; }
+    if (many.length){ a.info = {type:'pick', list:many.map(c => c.id)};
+      return {achou:many.length, opcoes:many.map(cInfo), mensagem:many.length === 1 ? 'Não tenho certeza se é esse. Confirme com o dono e chame escolher_cliente.' : 'Pergunte qual deles e depois chame escolher_cliente.'}; }
+    return {achou:0, mensagem:'Não tem cliente com esse nome. Pergunte se quer cadastrar.'};
+  },
+  escolher_cliente(a, {cliente_id}){
+    const c = clientOf(cliente_id); if (!c) return {ok:false, mensagem:'Esse cliente não existe. Use um cliente_id que veio de buscar_cliente.'};
+    a.d.clientId = c.id; if (a.info?.type === 'pick') a.info = null;
+    return {ok:true, escolhido:cInfo(c)};
+  },
+  cadastrar_cliente(a, {nome, veiculo, placa, telefone}){
+    const name = capName(nome); if (!name) return {ok:false, mensagem:'Falta o nome do cliente.'};
+    const twin = db.clients.find(c => norm(c.name) === norm(name));
+    if (twin){ a.d.clientId = twin.id; a.info = null; return {ok:true, ja_existia:true, escolhido:cInfo(twin), mensagem:'Esse cliente já estava cadastrado e foi escolhido.'}; }
+    const c = {id:uid(), name, phone:String(telefone || '').replace(/\D/g, ''), neighborhood:'', vehicle:cap1(String(veiculo || '').trim()), plate:String(placa || '').toUpperCase().replace(/[^A-Z0-9]/g, '')};
+    db.clients.push(c); save(); a.d.clientId = c.id; a.info = null; anaAfter();
+    return {ok:true, escolhido:cInfo(c)};
+  },
+  adicionar_itens(a, {itens}){
+    const out = {adicionados:[], duvidas:[], sem_preco:[]};
+    (Array.isArray(itens) ? itens : []).forEach(it => {
+      const nome = String(it?.nome || '').trim(); if (!nome) return;
+      const q = Math.max(1, Math.round(+it.quantidade || 1)), pr = it.preco === undefined || it.preco === null || it.preco === '' || !(+it.preco >= 0) ? null : +it.preco;
+      const m = matchProduct(nome);
+      if (m.p){ const price = pr ?? m.p.price; addItem(a.d, {pid:m.p.id, name:m.p.name, price}, q); out.adicionados.push({nome:m.p.name, quantidade:q, preco_extenso:reais(price), subtotal_extenso:reais(price * q)}); }
+      else if (m.opcoes) out.duvidas.push({falado:nome, opcoes:m.opcoes.map(p => `${p.name} (${reais(p.price)})`)});
+      else if (pr !== null){ const nm = cap1(nome); addItem(a.d, {pid:null, name:nm, price:pr}, q); out.adicionados.push({nome:nm, quantidade:q, preco_extenso:reais(pr), subtotal_extenso:reais(pr * q)}); }
+      else out.sem_preco.push({falado:nome});
+    });
+    if (out.sem_preco.length) out.mensagem = 'Os itens em sem_preco não estão cadastrados: pergunte o preço de cada um.';
+    return {...out, ...cartOut(a.d)};
+  },
+  alterar_item(a, {nome, quantidade, preco}){
+    const d = a.d; if (!d.items.length) return {ok:false, mensagem:'Ainda não tem item no serviço.'};
+    const qw = pwords(nome);
+    const sc = d.items.map((i, k) => ({k, s:qw.length ? qw.reduce((t, w) => t + best(w, pwords(i.name)), 0) / qw.length : 0})).sort((x, y) => y.s - x.s);
+    if (sc[0].s < .5) return {ok:false, mensagem:'Não achei esse item no serviço.', ...cartOut(d)};
+    const it = d.items[sc[0].k], hasQ = quantidade !== undefined && quantidade !== null && quantidade !== '';
+    if (hasQ && Math.round(+quantidade) <= 0){ d.items.splice(sc[0].k, 1); return {ok:true, removido:it.name, ...cartOut(d)}; }
+    if (hasQ) it.qty = Math.round(+quantidade);
+    if (preco !== undefined && preco !== null && preco !== '' && +preco >= 0) it.price = +preco;
+    return {ok:true, item:{nome:it.name, quantidade:it.qty, preco_extenso:reais(it.price)}, ...cartOut(d)};
+  },
+  definir_pagamento(a, p){
+    const d = a.d;
+    if (yes(p.pago_agora)){
+      d.paidNow = true; d.due = '';
+      if (!PAY[p.forma]){ d.payMethod = ''; return {ok:false, falta:'forma', mensagem:'Pergunte se foi no Pix, em dinheiro ou no cartão.'}; }
+      d.payMethod = p.forma; return {ok:true, pago_agora:true, forma_falada:PAY_TXT[p.forma]};
+    }
+    const due = dueFrom(p);
+    if (!due) return {ok:false, falta:'data', mensagem:'Pergunte o dia combinado para pagar.'};
+    d.paidNow = false; d.payMethod = ''; d.due = due;
+    const f = dataFalada(due); return {ok:true, pago_agora:false, vence:due, vence_falado:f.falado, quando:f.quando};
+  },
+  salvar_servico(a, {confirmado}){
+    if (!yes(confirmado)) return {ok:false, mensagem:'Antes de salvar, pergunte ao dono se pode salvar.'};
+    const r = anaCommit(a);
+    if (!r.ok) return {ok:false, falta:r.falta, mensagem:`Ainda falta ${r.falta.join(', ')}.`};
+    return {ok:true, mensagem:'Serviço salvo no caderno.', cliente:r.c.name, total_extenso:reais(r.s.total)};
+  },
+  consultar_atrasados(a){
+    const late = lateSales(), g = {};
+    late.forEach(s => { const x = g[s.clientId] = g[s.clientId] || {total:0, dias:0}; x.total += s.total; x.dias = Math.max(x.dias, -diffDays(s.due, today())); });
+    const rows = Object.entries(g).map(([id, v]) => ({c:clientOf(id), ...v})).filter(x => x.c).sort((x, y) => y.total - x.total);
+    a.info = {type:'late', rows:rows.map(x => ({id:x.c.id, total:x.total, dias:x.dias}))};
+    if (!rows.length) return {quantidade_clientes:0, mensagem:'Ninguém está atrasado. Tudo em dia!'};
+    return {quantidade_clientes:rows.length, total_extenso:reais(sum(late)),
+      clientes:rows.slice(0, 5).map(x => ({nome:x.c.name, deve_extenso:reais(x.total), dias_de_atraso:x.dias})), outros_na_tela:Math.max(0, rows.length - 5)};
+  },
+  consultar_cliente(a, {nome}){
+    const {one, many} = pickFrom(findClients(nome));
+    if (!one){
+      if (many.length){ a.info = {type:'pick', list:many.map(c => c.id)}; return {achou:many.length, opcoes:many.map(cInfo), mensagem:'Pergunte qual deles e chame consultar_cliente de novo com o nome completo.'}; }
+      return {achou:0, mensagem:'Não achei esse cliente.'};
+    }
+    const open = unpaid().filter(s => s.clientId === one.id), last = db.sales.filter(s => s.clientId === one.id).sort((x, y) => y.date.localeCompare(x.date))[0];
+    a.info = {type:'client', id:one.id};
+    return {...cInfo(one),
+      em_aberto:open.map(s => ({venda_id:s.id, itens:s.items.map(i => `${i.qty} ${i.name}`).join(', '), valor_extenso:reais(s.total), combinado:dataFalada(s.due).falado, situacao:situacao(s)})),
+      ultimo_servico:last ? {quando:dataFalada(last.date).falado, itens:last.items.map(i => `${i.qty} ${i.name}`).join(', '), valor_extenso:reais(last.total), pago:last.paid} : null};
+  },
+  registrar_pagamento(a, {cliente_id, forma, venda_ids, confirmado}){
+    if (!yes(confirmado)) return {ok:false, mensagem:'Confirme com o dono antes de registrar.'};
+    const c = clientOf(cliente_id); if (!c) return {ok:false, mensagem:'Cliente não encontrado. Use o cliente_id que veio de consultar_cliente.'};
+    if (!PAY[forma]) return {ok:false, mensagem:'Pergunte se foi no Pix, em dinheiro ou no cartão.'};
+    let open = unpaid().filter(s => s.clientId === c.id);
+    if (Array.isArray(venda_ids) && venda_ids.length) open = open.filter(s => venda_ids.includes(s.id));
+    if (!open.length) return {ok:false, mensagem:'Esse cliente não tem nada em aberto.'};
+    open.forEach(s => { s.paid = true; s.paidAt = today(); s.payMethod = forma; });
+    save(); anaAfter(); confetti(); buzz(); SND.ok();
+    a.info = {type:'paid', id:c.id, total:sum(open), forma};
+    const rest = debtOf(c.id);
+    return {ok:true, pagos:open.length, valor_extenso:reais(sum(open)), forma_falada:PAY_TXT[forma], ainda_deve_extenso:rest ? reais(rest) : 'nada'};
+  }
+};
+function anaCommit(a){
+  const d = a.d, c = clientOf(d.clientId), falta = [];
+  if (!c) falta.push('o cliente');
+  if (!d.items.length) falta.push('os itens');
+  if (!(d.paidNow === true ? PAY[d.payMethod] : d.paidNow === false && d.due)) falta.push('o pagamento');
+  if (falta.length) return {ok:false, falta};
+  const s = commitSale({clientId:c.id, items:d.items, paidNow:d.paidNow, payMethod:d.payMethod, due:d.paidNow ? today() : d.due});
+  a.saved = {name:c.name, total:s.total, paid:s.paid, method:s.payMethod, due:s.due};
+  a.d = newAD(); a.info = null;
+  anaAfter(); if (s.paid) confetti(); buzz(); SND.ok();
+  return {ok:true, s, c};
+}
+// atualiza a tela que está por baixo (sem mexer no formulário de Novo serviço, se ele estiver aberto)
+function anaAfter(){
+  if (!$('#main')) return;
+  if (tab !== 'newsale') return render('quiet');
+  const late = lateSales().length, dot = $('#dot'); if (dot){ dot.hidden = !late; dot.textContent = late; }
+}
+
+// contexto que vai pra Ana no começo de cada conversa
+function anaDraftText(d){
+  const c = clientOf(d.clientId), p = [];
+  if (c) p.push(`cliente ${c.name}${c.vehicle ? ` (${c.vehicle})` : ''}`);
+  if (d.items.length) p.push(`itens: ${d.items.map(i => `${i.qty} ${i.name}`).join(', ')}; total ${reais(adTotal(d))}`);
+  if (d.paidNow === true) p.push(d.payMethod ? `pago ${PAY_TXT[d.payMethod]}` : 'pago agora, falta dizer como');
+  else if (d.paidNow === false && d.due) p.push(`fica pra ${dataFalada(d.due).falado}`);
+  return p.join('; ');
+}
+function anaVars(d){
+  const n = new Date();
+  return {saudacao:greet(), hoje:`${WEEK_FULL[n.getDay()]}, ${n.getDate()} de ${MONTHS_FULL[n.getMonth()]} de ${n.getFullYear()}`,
+    produtos:db.products.slice(0, 80).map(p => `${p.name}: ${reais(p.price)}`).join('\n') || 'Nenhum produto cadastrado ainda.',
+    rascunho:anaDraftText(d) || 'nenhum'};
+}
+// conversa de novo com serviço pela metade: a Ana já começa de onde parou
+function anaFirst(d){
+  if (!anaPending(d)) return '';
+  const c = clientOf(d.clientId), n = d.items.length;
+  const got = [c && c.name.split(' ')[0], n && (n === 1 ? 'um item' : `${numExt(n)} itens`)].filter(Boolean).join(' e ');
+  if (anaReady(d)) return `Vamos continuar: ${c.name.split(' ')[0]}, ${reais(adTotal(d))}, ${d.paidNow ? 'pago ' + PAY_TXT[d.payMethod] : 'pra ' + dataFalada(d.due).falado}. Posso salvar?`;
+  const q = !c ? 'Qual é o cliente?' : !n ? 'O que foi feito?' : 'Pagou agora ou fica pra quando?';
+  return `Vamos continuar: já anotei ${got}. ${q}`;
+}
+// nomes dos clientes e dos produtos ajudam o ouvido da Ana a entender certo
+function anaKeywords(){
+  const out = new Set(['Pix', 'fiado', 'aro', 'balanceamento', 'alinhamento', 'calibragem', 'remendo', 'câmara de ar']);
+  db.clients.forEach(c => String(c.name || '').split(/\s+/).forEach(w => { w = w.replace(/[^\p{L}\p{N}-]/gu, ''); if (w.length >= 3 && !/^(das|dos)$/i.test(w)) out.add(w); }));
+  db.products.forEach(p => { const n = String(p.name || '').replace(/\(.*?\)/g, '').replace(/[^\p{L}\p{N} -]/gu, '').replace(/\s+/g, ' ').trim(); if (n.length >= 3) out.add(n.slice(0, 40)); });
+  return [...out].slice(0, 50);
+}
+function anaVoice(){ try { const v = JSON.parse(localStorage.getItem('bsc_ana_voice') || 'null'); return v && Date.now() - v.at < 3 * 864e5 ? v.v : ''; } catch(e){ return ''; } }
+function anaVoiceKeep(v){ try { localStorage.setItem('bsc_ana_voice', JSON.stringify({v, at:Date.now()})); } catch(e){} }
+
+function loadAnaSdk(){
+  if (window.ElevenLabsClient) return Promise.resolve(window.ElevenLabsClient);
+  return anaSdk = anaSdk || new Promise((res, rej) => {
+    const sc = document.createElement('script'); sc.src = ANA_SDK; sc.async = true;
+    sc.onload = () => { if (window.ElevenLabsClient) res(window.ElevenLabsClient); else { anaSdk = null; rej(new Error('sdk')); } };
+    sc.onerror = () => { anaSdk = null; sc.remove(); rej(new Error('sdk')); };
+    document.head.append(sc);
+  });
+}
+const live = s => !!ANA && ANA.s === s && !s.closing;
+function anaTools(s){
+  const out = {};
+  Object.entries(ANA_TOOLS).forEach(([k, fn]) => out[k] = async p => {
+    if (!live(s)) return {ok:false, mensagem:'A conversa foi encerrada.'};
+    let r; try { r = fn(ANA, p || {}); } catch(e){ console.warn('ana', k, e); r = {ok:false, mensagem:'Deu um erro no app. Sugira terminar pela tela.'}; }
+    anaRender(); return r;
+  });
+  return out;
+}
+
+function anaOpen(){
+  if (ANA) return;
+  hardClose();
+  const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.dataset.act = 'close';
+  const el = document.createElement('div'); el.className = 'sheet ana'; el.id = 'ana';
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'ana-t');
+  el.innerHTML = `<div class="grab" aria-hidden="true"></div><button class="cbtn x" data-act="close" aria-label="Fechar">${icon('x')}</button>
+    <div class="ana-top"><div class="ana-orb" aria-hidden="true"><i class="glow"></i><i class="lis"></i><span class="disc">${icon('wheel')}</span></div>
+      <h2 class="ana-name" id="ana-t">Ana</h2><p class="ana-st" id="ana-st" role="status"></p></div>
+    <div class="ana-talk"><p class="ana-say" id="ana-say"></p><p class="ana-you" id="ana-you"></p></div>
+    <div class="ana-panel" id="ana-panel"></div>
+    <div class="ana-foot" id="ana-foot"></div>`;
+  document.body.append(bg, el);
+  ANA = {el, d:newAD(), info:null, saved:null, s:null, st:'connecting', say:'', you:'', err:'', raf:0};
+  pushOverlay();
+  anaTalk();
+}
+async function anaTalk(opt = {}){
+  const a = ANA; if (!a || a.s) return;
+  const s = a.s = {conv:null, heard:false, connected:0, err:'', closing:false, voice:opt.voice || anaVoice(), lite:!!opt.lite};
+  a.st = 'connecting'; a.err = ''; a.say = ''; a.you = ''; anaRender();
+  if (!navigator.onLine) return anaFail(s, 'offline');
+  let SDK; try { SDK = await loadAnaSdk(); } catch(e){ return anaFail(s, 'net'); }
+  if (!live(s)) return;
+  // pede o microfone antes: o aviso do navegador aparece na hora e, se for negado, dá pra explicar o que fazer
+  if (!navigator.mediaDevices?.getUserMedia) return anaFail(s, 'nomic');
+  try { const m = await navigator.mediaDevices.getUserMedia({audio:true}); m.getTracks().forEach(t => t.stop()); }
+  catch(e){ return anaFail(s, /NotAllowed|Security|Permission/i.test(e?.name || '') ? 'mic' : 'nomic'); }
+  if (!live(s)) return;
+  const ov = {}, first = anaFirst(a.d);
+  if (!s.lite) ov.asr = {keywords:anaKeywords()};
+  if (s.voice) ov.tts = {voiceId:s.voice};
+  if (first) ov.agent = {firstMessage:first};
+  try {
+    const conv = await SDK.Conversation.startSession({
+      agentId:ANA_AGENT, connectionType:'webrtc', dynamicVariables:anaVars(a.d), overrides:ov, clientTools:anaTools(s),
+      onConnect: () => { if (!live(s)) return; s.connected = Date.now(); a.st = 'listening'; anaRender(); anaLoop(); },
+      onModeChange: ({mode}) => { if (!live(s)) return; if (mode === 'speaking') anaHeard(s); a.st = mode === 'speaking' ? 'speaking' : 'listening'; anaRender(); },
+      onMessage: m => { if (!live(s) || !m?.message) return; if (m.role === 'user' || m.source === 'user') a.you = m.message; else { a.say = m.message; anaHeard(s); } anaRender(); },
+      onError: msg => { s.err = String(msg || s.err || ''); },
+      onDisconnect: det => anaGone(s, det)
+    });
+    s.conv = conv;
+    if (s.closing) try { conv.endSession(); } catch(e){}
+  } catch(e){
+    s.err = String(e?.message || e || '');
+    // a conversa nem começou: se foi por causa dos nomes pro ouvido, tenta de novo sem eles
+    if (live(s) && !s.lite && /keyword|override|asr|invalid|validation|422/i.test(s.err)){ a.s = null; return anaTalk({voice:s.voice, lite:true}); }
+    anaFail(s, /quota|limit|exceed|credit|concurren|too many/i.test(s.err) ? 'limit' : 'start');
+  }
+}
+function anaHeard(s){ if (s.heard) return; s.heard = true; if (s.voice === ANA_VOICE_BACKUP && !anaVoice()) anaVoiceKeep(s.voice); }
+function anaGone(s, det){
+  const a = ANA; if (!a || a.s !== s) return;
+  a.s = null; cancelAnimationFrame(a.raf); a.el.querySelector('.ana-orb')?.style.setProperty('--lv', 0);
+  if (det?.reason === 'error') s.err = s.err || det.message || '';
+  // caiu logo depois de conectar e a Ana nem falou: pode ser a voz brasileira não liberada no plano grátis. Tenta uma vez com a voz reserva.
+  if (!s.heard && s.connected && s.voice !== ANA_VOICE_BACKUP && Date.now() - s.connected < 20000 && !/quota|limit|exceed|credit|concurren/i.test(s.err)) return anaTalk({voice:ANA_VOICE_BACKUP});
+  if (!s.heard) return anaFail(s, /quota|limit|exceed|credit|concurren|too many/i.test(s.err) ? 'limit' : 'start');
+  a.st = 'ended'; anaRender();
+}
+const ANA_ERR = {
+  offline:'Sem internet. A Ana precisa de internet pra conversar.',
+  net:'Não consegui carregar a Ana. Confira a internet e tente de novo.',
+  mic:'O microfone está bloqueado. No Chrome, abra Configurações, Configurações do site, Microfone, e libere este app.',
+  nomic:'Não consegui usar o microfone do celular.',
+  limit:'A Ana chegou no limite de uso por agora. Dá pra lançar pela tela normalmente.',
+  start:'Não consegui falar com a Ana agora. Tente de novo daqui a pouco.'
+};
+function anaFail(s, kind){
+  const a = ANA; if (!a || (a.s && a.s !== s)) return;
+  a.s = null; s.closing = true; try { s.conv?.endSession(); } catch(e){}
+  cancelAnimationFrame(a.raf);
+  a.st = 'error'; a.err = ANA_ERR[kind] || ANA_ERR.start; anaRender();
+  if (s.err) console.warn('ana', kind, s.err);
+}
+// desliga a conversa e deixa a janela aberta (pra salvar, terminar na tela ou falar de novo)
+function anaHangUp(){
+  const a = ANA; if (!a) return;
+  const s = a.s; a.s = null;
+  if (s){ s.closing = true; try { s.conv?.endSession(); } catch(e){} }
+  cancelAnimationFrame(a.raf); a.el.querySelector('.ana-orb')?.style.setProperty('--lv', 0);
+  if (a.st !== 'error') a.st = 'ended';
+  anaRender();
+}
+// fecha tudo: chamado quando a janela some (Fechar, voltar do Android, Esc)
+function anaStop(){
+  const a = ANA; if (!a) return; ANA = null;
+  const s = a.s; a.s = null;
+  if (s){ s.closing = true; try { s.conv?.endSession(); } catch(e){} }
+  cancelAnimationFrame(a.raf);
+}
+// a roda da Ana pulsa com a voz dela; o anel branco mexe com a voz de quem fala
+function anaLoop(){
+  const a = ANA; if (!a) return; cancelAnimationFrame(a.raf);
+  if (reduceMotion()) return;
+  const orb = a.el.querySelector('.ana-orb'); let lv = 0;
+  const f = () => {
+    if (ANA !== a || !a.s) return;
+    let v = 0; const c = a.s.conv;
+    if (c){ try { v = a.st === 'speaking' ? c.getOutputVolume() : a.st === 'listening' ? c.getInputVolume() : 0; } catch(e){} }
+    lv += (Math.min(1, (+v || 0) * 2.4) - lv) * .25;
+    orb.style.setProperty('--lv', lv.toFixed(3));
+    a.raf = requestAnimationFrame(f);
+  };
+  a.raf = requestAnimationFrame(f);
+}
+
+const ANA_ST = {connecting:'Conectando…', listening:'Pode falar', speaking:'Ana está falando', ended:'Conversa encerrada', error:'Não deu certo'};
+const setTxt = (n, t) => { if (n && n.textContent !== t) n.textContent = t; };
+const setHTML = (n, h) => { if (n && n._h !== h){ n._h = h; n.innerHTML = h; } };
+function anaRender(){
+  const a = ANA; if (!a) return; const el = a.el;
+  el.dataset.st = a.st;
+  setTxt(el.querySelector('#ana-st'), ANA_ST[a.st]);
+  setTxt(el.querySelector('#ana-say'), a.st === 'error' ? a.err : a.say);
+  setTxt(el.querySelector('#ana-you'), a.you ? `Você: “${a.you}”` : a.st === 'error' || a.say ? '' : 'Pode falar tudo de uma vez, tipo: “Marcos, dois pneus aro 15 e um balanceamento, fica pro dia 20”.');
+  const panel = anaPanel(a); el.classList.toggle('full', !!panel);
+  setHTML(el.querySelector('#ana-panel'), panel);
+  setHTML(el.querySelector('#ana-foot'), a.st === 'ended' || a.st === 'error'
+    ? `<button class="btn primary block" data-act="anatalk">${icon('mic')}${a.st === 'error' ? 'Tentar de novo' : 'Falar de novo'}</button><button class="btn block ghost" data-act="close">Fechar</button>`
+    : `<button class="btn block" data-act="anastop">Encerrar conversa</button>`);
+}
+const cliLine = c => esc([c.vehicle, c.plate && 'placa ' + c.plate].filter(Boolean).join(', ') || 'Sem veículo cadastrado');
+function anaPanel(a){
+  const d = a.d, c = clientOf(d.clientId), out = [];
+  if (c || d.items.length || d.paidNow !== null){
+    const tot = adTotal(d);
+    const head = c ? `<div class="ac-cli"><span class="avatar">${esc(ini(c.name))}</span><span class="grow"><span class="title one">${esc(c.name)}</span><span class="sub one">${cliLine(c)}</span></span></div>`
+                   : `<div class="ac-cli wait"><span class="avatar">${icon('users')}</span><span class="grow"><span class="title">Cliente</span><span class="sub">Fale o nome do cliente</span></span></div>`;
+    const items = d.items.length
+      ? `<div class="ac-items">${d.items.map(i => `<div class="ac-it"><span class="q num">${i.qty}x</span><span class="grow one">${esc(i.name)}</span><b class="num">${brl(i.qty * i.price)}</b></div>`).join('')}<div class="ac-tot"><span>Total</span><b class="num">${brl(tot)}</b></div></div>`
+      : `<p class="ac-wait">Fale o que foi feito</p>`;
+    let pay;
+    if (d.paidNow === true) pay = `<div class="ac-pay ok">${icon(PAY[d.payMethod]?.[1] || 'check')}<span>${d.payMethod ? 'Pago ' + PAY_TXT[d.payMethod] : 'Pago agora, falta dizer como'}</span></div>`;
+    else if (d.paidNow === false && d.due){ const [x, y] = dueParts(d.due); pay = `<div class="ac-pay">${icon('cal')}<span>Fica pra ${x}, ${y}</span></div>`; }
+    else pay = `<div class="ac-pay wait">${icon('clock')}<span>Falta o pagamento</span></div>`;
+    out.push(`<div class="glass ana-card">${head}${items}${pay}<div class="ac-acts"><button class="btn primary block" data-act="anasave"${anaReady(d) ? '' : ' disabled'}>${icon('check')}Salvar serviço</button><button class="btn ghost block" data-act="anaform">${icon('edit')}Terminar na tela</button></div></div>`);
+  } else if (a.saved){
+    const v = a.saved;
+    out.push(`<div class="glass ana-card done"><span class="isq green">${icon('check')}</span><span class="grow"><span class="title">Serviço salvo</span><span class="sub">${esc(v.name)}, ${brl(v.total)}, ${v.paid ? 'pago ' + PAY_TXT[v.method] : 'fica pra ' + dm(v.due)}</span></span></div>`);
+  }
+  const i = a.info;
+  if (i?.type === 'late') out.push(i.rows.length
+    ? `<div class="glass ana-card"><h3>Atrasados <span class="count num">${i.rows.length}</span></h3>${i.rows.map(r => { const k = clientOf(r.id); return k ? `<div class="ac-row"><span class="avatar">${esc(ini(k.name))}</span><span class="grow"><span class="title one">${esc(k.name)}</span><span class="sub">${r.dias} ${plural(r.dias,'dia','dias')} de atraso</span></span><b class="num late">${brl(r.total)}</b></div>` : ''; }).join('')}</div>`
+    : `<div class="glass ana-card done"><span class="isq green">${icon('check')}</span><span class="grow"><span class="title">Ninguém atrasado</span><span class="sub">Tudo em dia!</span></span></div>`);
+  if (i?.type === 'pick') out.push(`<div class="glass ana-card"><h3>Qual deles?</h3>${i.list.map(id => { const k = clientOf(id); return k ? `<div class="ac-row"><span class="avatar">${esc(ini(k.name))}</span><span class="grow"><span class="title one">${esc(k.name)}</span><span class="sub one">${cliLine(k)}</span></span></div>` : ''; }).join('')}</div>`);
+  if (i?.type === 'client'){ const k = clientOf(i.id); if (k){ const open = unpaid().filter(s => s.clientId === k.id), debt = sum(open);
+    out.push(`<div class="glass ana-card"><div class="ac-cli"><span class="avatar">${esc(ini(k.name))}</span><span class="grow"><span class="title one">${esc(k.name)}</span><span class="sub one">${debt ? `Deve ${brl(debt)}` : 'Não deve nada'}</span></span></div>${open.map(s => `<div class="ac-row"><span class="grow"><span class="title one">${esc(s.items.map(x => `${x.qty}x ${x.name}`).join(', '))}</span><span class="sub">${situacaoTela(s)}</span></span><b class="num${status(s) === 'late' ? ' late' : ''}">${brl(s.total)}</b></div>`).join('')}</div>`); } }
+  if (i?.type === 'paid'){ const k = clientOf(i.id); out.push(`<div class="glass ana-card done"><span class="isq green">${icon('check')}</span><span class="grow"><span class="title">Pagamento registrado</span><span class="sub">${esc(k ? k.name : '')}, ${brl(i.total)} ${PAY_TXT[i.forma]}</span></span></div>`); }
+  return out.join('');
+}
 
 /* ---------- Login (Supabase Auth) ---------- */
 function lockScreen(mode='in', msg=''){
@@ -1062,6 +1552,7 @@ function boot(){
       <div class="side-head"><div class="brand"><button class="logo" data-act="alarm" aria-label="Ver pagamentos atrasados">${icon('wheel')}</button><div class="bn"><h1>Silva Campos</h1><small class="syncs">${greet()}</small></div></div>
         <button id="collapse" class="cbtn" data-act="collapse" aria-label="Recolher ou abrir o menu" aria-expanded="true" data-tip="Recolher menu">${icon('chev')}</button></div>
       <button class="side-search" data-act="palette" data-tip="Buscar">${icon('search')}<span class="lb">Buscar</span><kbd>Ctrl K</kbd></button>
+      <button class="side-ana" data-act="ana" data-tip="Falar com a Ana">${icon('mic')}<span class="lb">Falar com a Ana</span></button>
       <div class="bar edge">
         <button data-tab="home" data-tip="Início">${icon('home')}<span class="lb">Início</span></button>
         <button data-tab="clients" data-tip="Clientes">${icon('users')}<span class="lb">Clientes</span></button>
